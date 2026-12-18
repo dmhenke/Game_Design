@@ -265,39 +265,118 @@
     .up-head { margin-bottom: 4px; }
     .up-btns { grid-template-columns: 1fr 1fr; }
   }
+  /* ================= Usability redesign (v8) ================= */
+  #topbar { display: grid; grid-template-columns: auto 1fr auto 1fr auto; align-items: center; gap: 12px;
+    padding: 6px 12px; background: var(--panel); border-bottom: 1px solid var(--border); z-index: 10; }
+  #btn-menu { font-size: 18px; min-width: 44px; min-height: 40px; padding: 0 10px; }
+  .team { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; min-width: 0; }
+  #team-amber { justify-content: flex-end; }
+  #team-cyan .tname { color: var(--cyan); } #team-amber .tname { color: var(--amber); }
+  .pips { display: flex; gap: 4px; }
+  .pip { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; background: currentColor; }
+  #pips-cyan { color: var(--cyan); } #pips-amber { color: var(--amber); }
+  .pip.frozen { background: transparent; color: #A5F3FC; }
+  .pip.dead { background: transparent; opacity: 0.25; }
+  .pip.me { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px #F8FAFC; }
+  .gbar { width: 54px; height: 7px; border-radius: 4px; background: rgba(148,163,184,0.18); overflow: hidden; display: inline-block; }
+  .gbar span { display: block; height: 100%; width: 100%; }
+  #gfill-cyan { background: var(--cyan); } #gfill-amber { background: var(--amber); }
+  #status { text-align: center; min-width: 0; }
+  #rb-phase { font-weight: 700; letter-spacing: 0.08em; font-size: 13px; min-width: 0; color: var(--text); }
+  #rb-phase.plan { color: var(--green); } #rb-phase.run { color: var(--cyan); }
+  #goal { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  #flux-box { font-size: 12px; color: var(--cyan); }
+  #flux-box[hidden] { display: none; }
+  #rb-timer { flex: none; height: 3px; background: rgba(148,163,184,0.12); border-radius: 0; min-width: 0; }
+  #rb-fill { height: 100%; width: 0%; background: var(--cyan); }
+  #dock { display: flex; gap: 8px; justify-content: center; padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+    background: var(--panel); border-top: 1px solid var(--border); z-index: 10; }
+  .dbtn { flex: 1 1 0; max-width: 150px; min-height: 58px; border-radius: 12px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 2px; padding: 4px 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.05em; }
+  .dbtn .ic { font-size: 18px; line-height: 1; }
+  .dbtn .s { font-size: 10px; font-weight: 400; color: var(--muted); letter-spacing: 0; white-space: nowrap; }
+  .dbtn.active .s { color: var(--green); }
+  .dbtn.active { border-color: var(--green); background: rgba(52, 211, 153, 0.16); }
+  .dbtn[hidden] { display: none; }
+  #btn-exec.go { color: #04140C; border-color: #10B981; }
+  #btn-exec.go:disabled { color: var(--muted); border-color: var(--border); }
+  #btn-exec.go:disabled .s, #btn-exec.go:disabled .s.key { display: none; }
+  .dbtn.go { flex: 1.7 1 0; max-width: 240px; background: #10B981; border-color: #10B981; color: #04140C; font-size: 18px; }
+  .dbtn.go .s { color: rgba(4, 20, 12, 0.7); }
+  .dbtn.go:hover { background: #34D399; }
+  .dbtn.go:disabled { background: rgba(30, 41, 59, 0.85); border-color: var(--border); color: var(--muted); opacity: 1; font-size: 13px; }
+  .dbtn.go:disabled .s { color: var(--muted); }
+  .dbtn.go.pulse { animation: gopulse 1.4s ease-in-out infinite; }
+  @keyframes gopulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(16,185,129,0.6); } 50% { box-shadow: 0 0 0 6px rgba(16,185,129,0); } }
+  @media (pointer: coarse) { .dbtn .s.key { display: none; } }
+  #coach { position: absolute; z-index: 24; display: none; max-width: min(300px, calc(100% - 16px)); top: 0; left: 0; transform: none;
+    background: #F1F8FF; color: #06121E; border: none; border-radius: 16px; padding: 9px 34px 9px 13px; font-size: 13px; font-weight: 600;
+    line-height: 1.35; font-family: system-ui, -apple-system, Segoe UI, sans-serif; box-shadow: 0 6px 18px rgba(0,0,0,0.45); pointer-events: auto; width: auto; }
+  #coach.open { display: block; }
+  #coach-x { position: absolute; right: 4px; top: 4px; min-width: 26px; min-height: 26px; padding: 0; border: none; background: transparent; color: #475569; font-size: 13px; }
+  #summary { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 18; display: none; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 10px; padding: 8px 14px; font-size: 12px; min-width: 0; bottom: auto; max-width: calc(100% - 16px); text-align: center; pointer-events: none; }
+  #summary.open { display: block; }
+  #sum-title { font-weight: 700; letter-spacing: 0.08em; color: var(--muted); font-size: 10px; margin-bottom: 2px; }
+  #mission { position: absolute; top: 10px; left: 10px; z-index: 19; display: none; background: var(--panel); border: 1px solid var(--green);
+    border-radius: 10px; padding: 10px 12px; font-size: 12px; width: min(330px, calc(100% - 20px)); line-height: 1.4; }
+  #mission.open { display: block; }
+  .mi-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--green); margin-bottom: 4px; }
+  #mi-quit { padding: 2px 8px; min-height: 30px; }
+  #mission.min #mi-text { display: none; }
+  #mi-title { cursor: pointer; }
+  #mi-title::after { content: ' ▴'; color: var(--muted); }
+  #mission.min #mi-title::after { content: ' ▾'; }
+  #mi-checks div { color: var(--muted); } #mi-checks div.ok { color: var(--green); }
+  .start-box { text-align: center; }
+  .start-box h2 { font-size: 26px; margin-bottom: 6px; }
+  .start-box .row { justify-content: flex-start; text-align: left; }
+  .start-box p.sub { text-align: center; }
+  .start-box details p.sub { text-align: left; margin: 2px 0 8px; }
+  .bigbtns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 16px 0 6px; }
+  button.big { font-size: 16px; padding: 14px 26px; min-height: 52px; border-radius: 12px; font-weight: 700; letter-spacing: 0.08em; }
+  button.primary.big { background: #10B981; border-color: #10B981; color: #04140C; }
+  .sub.small { font-size: 11px; }
+  #st-more { margin-top: 10px; text-align: left; }
+  #st-more summary { cursor: pointer; color: var(--cyan); font-weight: 700; padding: 8px 0; text-align: center; list-style-position: inside; }
+  #st-ship2-row[hidden] { display: none; }
+  .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 10px; }
+  .menu-grid button { min-height: 48px; font-size: 12px; font-weight: 700; }
+  .menu-grid button[hidden] { display: none; }
+  .muted { color: var(--muted); }
+  .ov-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  #help p { line-height: 1.45; margin: 6px 0; }
+  #tips-reset { margin-left: 8px; padding: 2px 8px; font-size: 10px; min-height: 0; }
+  @media (max-width: 760px) {
+    #topbar { grid-template-columns: auto 1fr auto; grid-template-areas: "menu status flux" "cyan cyan amber"; gap: 4px 8px; padding: 5px 8px; }
+    #team-cyan { justify-content: flex-start; }
+    #btn-menu { grid-area: menu; } #status { grid-area: status; text-align: left; } #flux-box { grid-area: flux; text-align: right; }
+    #team-cyan { grid-area: cyan; } #team-amber { grid-area: amber; }
+    #rb-phase { font-size: 12px; }
+    #goal { font-size: 10px; }
+    .gbar { width: 40px; }
+    .dbtn { min-height: 56px; font-size: 11px; padding: 4px 2px; }
+    .dbtn.go { font-size: 17px; }
+    #dock { gap: 6px; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); }
+    #mission { top: 6px; left: 6px; }
+  }
+  @media (max-height: 500px) and (orientation: landscape) {
+    #topbar { padding: 3px 8px; } #goal { display: none; }
+    .dbtn { min-height: 44px; } .dbtn .s { display: none; }
+  }
+  html.large-text #goal, html.large-text .dbtn, html.large-text #coach, html.large-text #mission, html.large-text .team { font-size: 14px !important; }
 </style>
 </head>
 <body>
 <div id="app">
-  <header>
-    <div class="brand">
-      <h1>NULL VECTOR</h1>
-      <span class="badge">PHASE 6 · MAPS</span>
-    </div>
-    <div class="hud-stats">
-      <div class="stat">FLUX <strong id="flux-val" class="cyan">40</strong></div>
-      <div class="stat"><span class="stat-long">CYAN </span><span class="stat-short cyan">C </span><strong id="cyan-alive" class="cyan">3</strong>/3<span class="stat-long"> · GATE</span><span class="stat-short"> ·</span> <strong id="cyan-gate">100%</strong></div>
-      <div class="stat"><span class="stat-long">AMBER </span><span class="stat-short amber">A </span><strong id="amber-alive" class="amber">3</strong>/3<span class="stat-long"> · GATE</span><span class="stat-short"> ·</span> <strong id="amber-gate">100%</strong></div>
-    </div>
-    <div class="controls">
-      <button id="btn-pause" aria-label="Pause"><span class="btn-long">PAUSE [SPACE]</span><span class="btn-short">❚❚</span></button>
-      <button id="btn-rotate" aria-label="Rotate frame"><span class="btn-long">ROTATE FRAME</span><span class="btn-short">⟳</span></button>
-      <button id="btn-mode" aria-label="New game"><span class="btn-long">NEW GAME</span><span class="btn-short">☰</span></button>
-      <button id="btn-settings" aria-label="Settings"><span class="btn-long">SETTINGS [O]</span><span class="btn-short">⚙</span></button>
-      <button id="btn-help" aria-label="Keys and help"><span class="btn-long">KEYS [?]</span><span class="btn-short">?</span></button>
-      <button id="btn-reset" aria-label="Reset"><span class="btn-long">RESET</span><span class="btn-short">↺</span></button>
-      <button id="btn-fullscreen" aria-label="Full screen" hidden><span class="btn-long">FULL SCREEN</span><span class="btn-short">⛶</span></button>
-    </div>
-  </header>
-
-  <div id="round-bar">
-    <span id="rb-phase" class="plan">ROUND 1 · PLANNING</span>
-    <div id="rb-timer"><div id="rb-fill"></div></div>
-    <span id="rb-plan">0 orders · 0 FX</span>
-    <label class="speed"><span class="speed-label">GAME SPEED</span><input type="range" id="speed" min="0.2" max="1.5" step="0.05" value="0.5" aria-label="Game speed" /><span id="speed-val">0.50×</span></label>
-    <button id="btn-replay" title="Replay the last round [R]"><span class="exec-long">REPLAY [R]</span><span class="exec-short">⟲</span></button>
-    <button id="btn-exec"><span class="exec-long">READY ▶ [ENTER]</span><span class="exec-short">READY</span></button>
+  <div id="topbar">
+    <button id="btn-menu" aria-label="Menu" title="Menu [Esc]">☰</button>
+    <div class="team" id="team-cyan"><span class="tname" id="tname-cyan">YOU</span><span class="pips" id="pips-cyan"></span><span class="gbar" title="Gate shield"><span id="gfill-cyan"></span></span></div>
+    <div id="status"><div id="rb-phase">ROUND 1</div><div id="goal"></div></div>
+    <div class="team" id="team-amber"><span class="tname" id="tname-amber">ENEMY</span><span class="pips" id="pips-amber"></span><span class="gbar" title="Gate shield"><span id="gfill-amber"></span></span></div>
+    <div id="flux-box" title="Flux: energy for launches, tethers and modules (Advanced rules)">⚡<strong id="flux-val">40</strong></div>
   </div>
+  <div id="rb-timer"><div id="rb-fill"></div></div>
 
   <div id="stage-wrap">
     <canvas id="game"></canvas>
@@ -309,19 +388,6 @@
       </h3>
       <div id="node-status" style="color:var(--muted); margin-bottom:6px;">Neutral</div>
       <div class="mod-list" id="mod-list"></div>
-    </div>
-
-    <div id="unit-panel">
-      <div class="up-head"><span id="up-title">UNIT</span><span><span id="up-status"></span><button id="up-clear" title="Clear this unit's orders">CLEAR</button></span></div>
-      <div class="up-btns" id="up-btns"></div>
-      <div id="up-orders"></div>
-      <div id="up-tip"></div>
-    </div>
-
-    <div id="hint">
-      <button class="hint-close" id="hint-close" aria-label="Hide hint">✕</button>
-      <span class="hint-touch"><strong>You pilot one hull</strong> (chevron); the computer flies your wingmates. Drag from your hull to aim (drag length = power), tap it to queue orders, then READY. Tap planets, stations and gates for info. ⚙ settings, ? keys.</span>
-      <span class="hint-desktop"><strong>You pilot one hull</strong> (chevron); the computer flies your two wingmates. Drag from it to aim (drag length = power; Shift snaps 15°), arrows fine-tune, <strong>G F Q E</strong> queue orders, <strong>Z</strong> undo, <strong>Enter</strong> READY, <strong>R</strong> replay, <strong>?</strong> all keys. Hover planets, stations and gates for info.</span>
     </div>
 
     <div id="tip" role="tooltip"></div>
@@ -338,50 +404,84 @@
       <button id="rp-exit" title="Back to planning [Esc]">EXIT</button>
     </div>
 
-    <div id="summary">
-      <div class="sum-head"><strong id="sum-title">ROUND SUMMARY</strong><button id="sum-close" aria-label="Close summary">✕</button></div>
-      <table id="sum-table"></table>
-    </div>
+    <div id="summary" aria-live="polite"><div id="sum-title"></div><div id="sum-text"></div></div>
 
-    <div id="coach">
-      <div id="coach-text"></div>
-      <div class="coach-btns"><button id="coach-skip">SKIP TUTORIAL</button><button id="coach-next">NEXT ▶</button></div>
+    <div id="coach" role="status"><span id="coach-text"></span><button id="coach-x" aria-label="Hide tips" title="Hide tips">✕</button></div>
+
+    <div id="mission">
+      <div class="mi-head"><strong id="mi-title" title="Show or hide the instructions"></strong><button id="mi-quit">QUIT</button></div>
+      <div id="mi-text"></div>
+      <div id="mi-checks"></div>
     </div>
 
     <div id="start" class="sheet open">
-      <div class="sheet-box">
+      <div class="sheet-box start-box">
         <h2>NULL VECTOR</h2>
-        <p class="sub">Inertial tactics in zero gravity. Each player picks one hull on the map and confirms it; the computer flies the other two hulls on each side.</p>
-        <div class="row"><span class="lbl">MAP</span><div class="seg" id="st-map"><button data-v="classic">CLASSIC</button><button data-v="shear">SHEAR</button><button data-v="orrery">ORRERY</button><button data-v="scatter">SCATTER</button><button data-v="random">RANDOM</button></div></div>
-        <p class="sub" id="st-map-desc"></p>
-        <div class="row"><span class="lbl">MODE</span><div class="seg" id="st-mode"><button data-v="ai" class="active">VS AI</button><button data-v="2p">HOTSEAT 2P</button></div></div>
-        <p class="hulls"><strong>Dart</strong> fast, Micro-Warp + Tow. <strong>Aegis</strong> slow and tough, Barrier + Repulsor, captures relays faster. <strong>Vector</strong> long range, Barrier + Micro-Warp.</p>
-        <div class="btns"><button id="st-tutorial">TUTORIAL ROUND</button><button id="st-go" class="primary">START ▶</button></div>
+        <p class="sub">Fling your ships through zero gravity. Plan a move, press GO, and watch it play out.</p>
+        <div class="bigbtns">
+          <button id="st-go" class="primary big">PLAY ▶</button>
+          <button id="st-tutorial" class="big">LEARN TO PLAY</button>
+        </div>
+        <p class="sub small" id="st-summary"></p>
+        <details id="st-more">
+          <summary>More options</summary>
+          <div class="row"><span class="lbl">OPPONENT</span><div class="seg" id="st-mode"><button data-v="ai">COMPUTER</button><button data-v="2p">2 PLAYERS, ONE DEVICE</button></div></div>
+          <div class="row"><span class="lbl" id="st-ship-lbl">YOUR SHIP</span><div class="seg" id="st-ship"><button data-v="Dart">DART</button><button data-v="Aegis">AEGIS</button><button data-v="Vector">VECTOR</button></div></div>
+          <div class="row" id="st-ship2-row"><span class="lbl">PLAYER 2 SHIP</span><div class="seg" id="st-ship2"><button data-v="Dart">DART</button><button data-v="Aegis">AEGIS</button><button data-v="Vector">VECTOR</button></div></div>
+          <p class="sub" id="st-ship-desc"></p>
+          <div class="row"><span class="lbl">MAP</span><div class="seg" id="st-map"><button data-v="classic">CLASSIC</button><button data-v="shear">SHEAR</button><button data-v="orrery">ORRERY</button><button data-v="scatter">SCATTER</button><button data-v="random">RANDOM</button></div></div>
+          <p class="sub" id="st-map-desc"></p>
+          <div class="row"><span class="lbl">RULES</span><div class="seg" id="st-rules"><button data-v="simple">SIMPLE</button><button data-v="advanced">ADVANCED</button></div></div>
+          <p class="sub" id="st-rules-desc"></p>
+        </details>
       </div>
     </div>
 
     <div id="help" class="sheet">
       <div class="sheet-box">
-        <h2>KEYS</h2>
+        <h2>HOW TO PLAY</h2>
+        <p><b>Goal.</b> Get 2 of your ships into the enemy gate at the same time and keep them there until it breaks, or freeze all 3 enemy ships. Holding 2 or more relays (the big rings) weakens the enemy gate.</p>
+        <p><b>Each round.</b> 1) <b>Aim:</b> pull back from your ship (or anywhere on empty space) and let go. A longer pull means more power. The dotted line shows where your ship will go this round. 2) <b>Optional:</b> tap the ring on a planet or station along your path to <b>Swing</b> around it or <b>Dock</b> on it, and tap your ability button. 3) Press <b>GO</b>. Both sides' moves play out at the same time.</p>
+        <p><b>Good to know.</b> Ships keep drifting; there are no brakes, so dock to stop. Planets bend paths. Ships shoot nearby enemies by themselves, and hits freeze them. You fly the ship with the arrow marker; the computer flies your other two. Completing tasks (capture a relay, swing, freeze an enemy) earns a weapon, which appears as a FIRE button.</p>
         <table class="keys">
-          <tr><td>Space / Enter</td><td>CONFIRM hull (game start) · READY (planning) · pause (running) · play/pause (replay)</td></tr>
-          <tr><td>Drag from your hull</td><td>Set launch: direction, and power by drag length</td></tr>
-          <tr><td>L</td><td>Add / remove a launch (aims at the enemy gate)</td></tr>
-          <tr><td>← →</td><td>Turn launch 5° (Shift: 1°)</td></tr>
-          <tr><td>↑ ↓</td><td>Launch power ±5%</td></tr>
-          <tr><td>G</td><td>Rope tether swing at the next anchor: 1 s → 2 s → 3 s → off</td></tr>
-          <tr><td>F</td><td>Queue auto-dock</td></tr>
-          <tr><td>W</td><td>Fire your upgrade weapon (torpedo or mine) at round start</td></tr>
-          <tr><td>Q / E</td><td>Queue module 1 / 2</td></tr>
-          <tr><td>Z</td><td>Undo last order</td></tr>
-          <tr><td>X / Backspace</td><td>Clear all your orders</td></tr>
-          <tr><td>Tab / Shift+Tab</td><td>Inspect next / previous unit</td></tr>
-          <tr><td>1–3</td><td>Inspect your side's units · C: back to your pilot</td></tr>
-          <tr><td>R</td><td>Replay last round · , . step frames · Home restart · Esc exit</td></tr>
-          <tr><td>− / +</td><td>Game speed</td></tr>
-          <tr><td>O · M · ?</td><td>Settings · sound on/off · this list</td></tr>
+          <tr><td>Space / Enter</td><td>GO (planning) · pause (round playing)</td></tr>
+          <tr><td>Drag back</td><td>Aim your ship · ← → turn, ↑ ↓ power</td></tr>
+          <tr><td>G</td><td>Swing / Dock at the next planet or station on your path</td></tr>
+          <tr><td>Q · E</td><td>Ability (E: second module, Advanced rules)</td></tr>
+          <tr><td>W</td><td>Fire your weapon, when you have one</td></tr>
+          <tr><td>Z · X</td><td>Undo · clear your orders</td></tr>
+          <tr><td>R</td><td>Replay the last round</td></tr>
+          <tr><td>Esc · ?</td><td>Menu · this page</td></tr>
         </table>
-        <div class="btns"><button class="sheet-close primary">CLOSE [Esc]</button></div>
+        <div class="btns"><button class="sheet-close primary">CLOSE</button></div>
+      </div>
+    </div>
+
+    <div id="menu" class="sheet">
+      <div class="sheet-box menu-box">
+        <h2>MENU</h2>
+        <div class="menu-grid">
+          <button id="m-resume" class="primary">RESUME</button>
+          <button id="btn-replay">REPLAY LAST ROUND</button>
+          <button id="btn-help">HOW TO PLAY</button>
+          <button id="m-learn">LEARN TO PLAY</button>
+          <button id="btn-settings">SETTINGS</button>
+          <button id="btn-rotate">ROTATE VIEW</button>
+          <button id="btn-reset">RESTART MATCH</button>
+          <button id="btn-mode">NEW GAME</button>
+          <button id="btn-fullscreen" hidden>FULL SCREEN</button>
+        </div>
+        <div class="row"><span class="lbl">GAME SPEED</span><label class="speed"><input type="range" id="speed" min="0.2" max="1.5" step="0.05" value="0.5" aria-label="Game speed" /><span id="speed-val">0.50×</span></label></div>
+        <div class="row"><span class="lbl">ROUND LENGTH</span><select id="len-first" aria-label="First round length"><option value="4">4s</option><option value="6">6s</option><option value="8">8s</option><option value="10">10s</option><option value="12">12s</option><option value="15">15s</option><option value="20">20s</option></select><span class="muted">first</span>
+          <select id="len-round" aria-label="Round length"><option value="3">3s</option><option value="4">4s</option><option value="5">5s</option><option value="6">6s</option><option value="8">8s</option><option value="10">10s</option><option value="12">12s</option></select><span class="muted">later</span></div>
+      </div>
+    </div>
+
+    <div id="up-pick" class="sheet">
+      <div class="sheet-box">
+        <h2>PICK A WEAPON</h2>
+        <div class="mod-list" id="up-pick-list"></div>
+        <div class="btns"><button class="sheet-close">CANCEL</button></div>
       </div>
     </div>
 
@@ -395,19 +495,27 @@
         <label class="chk"><input type="checkbox" data-k="slowmo" /> Slow motion near hits and planets</label>
         <label class="chk"><input type="checkbox" data-k="snap" /> Snap launch angle to 15°</label>
         <label class="chk"><input type="checkbox" data-k="gravPreview" /> Gravity-bent path preview</label>
-        <label class="chk"><input type="checkbox" data-k="hint" /> Show controls hint</label>
-        <div class="row"><span class="lbl">FIRST ROUND</span><select id="len-first" aria-label="First round length"><option value="4">4s</option><option value="6">6s</option><option value="8">8s</option><option value="10">10s</option><option value="12">12s</option><option value="15">15s</option><option value="20">20s</option></select>
-          <span class="lbl">LATER ROUNDS</span><select id="len-round" aria-label="Round length"><option value="3">3s</option><option value="4">4s</option><option value="5">5s</option><option value="6">6s</option><option value="8">8s</option><option value="10">10s</option><option value="12">12s</option></select></div>
+        <label class="chk"><input type="checkbox" data-k="tips" /> Show tips <button id="tips-reset" type="button">SHOW ALL TIPS AGAIN</button></label>
+
         <p class="sub">Settings are saved on this device.</p>
-        <div class="btns"><button class="sheet-close primary">DONE [Esc]</button></div>
+        <div class="btns"><button class="sheet-close primary">DONE</button></div>
       </div>
     </div>
 
     <div id="overlay">
       <h2 id="win-title">VICTORY</h2>
       <p id="win-reason"></p>
-      <button id="btn-play-again" style="font-size:13px; padding:10px 20px;">PLAY AGAIN</button>
+      <div class="ov-btns"><button id="btn-play-again" class="primary big">PLAY AGAIN</button><button id="btn-ov-alt" class="big">MAIN MENU</button></div>
     </div>
+  </div>
+
+  <div id="dock">
+    <button id="d-ab0" class="dbtn"><span class="ic"></span><span class="t"></span><span class="s"></span></button>
+    <button id="d-ab1" class="dbtn"><span class="ic"></span><span class="t"></span><span class="s"></span></button>
+    <button id="d-fire" class="dbtn"><span class="ic">✦</span><span class="t">FIRE</span><span class="s"></span></button>
+    <button id="d-undo" class="dbtn"><span class="ic">↶</span><span class="t">UNDO</span><span class="s key">Z</span></button>
+    <button id="btn-pause" class="dbtn"><span class="ic">❚❚</span><span class="t">PAUSE</span><span class="s key">Space</span></button>
+    <button id="btn-exec" class="dbtn go"><span class="t">GO ▶</span><span class="s key">Enter</span></button>
   </div>
 </div>
 
@@ -480,9 +588,33 @@
 
   // ---- Phase 4: remembered settings ----
   const SETTINGS_DEFAULTS = { colorblind: false, largeText: false, sound: true, haptics: true, slowmo: false,
-    snap: false, gravPreview: true, hint: true, tutorialSeen: false };
+    snap: false, gravPreview: true, tips: true, tutorialSeen: false, coach: {}, rules: 'simple', ship: 'Aegis', ship2: 'Aegis', mode: 'ai' };
   const settings = Object.assign({}, SETTINGS_DEFAULTS);
   try { Object.assign(settings, JSON.parse(localStorage.getItem('nv-settings') || '{}')); } catch (err) { /* ignore */ }
+  if (!settings.coach || typeof settings.coach !== 'object') settings.coach = {};
+
+  // ---- v8 usability redesign: Simple rules (default) vs Advanced (the full rule set as before) ----
+  // Simple: one ability per ship, no Flux costs, no relay modulators, swings release toward the enemy gate,
+  // earned weapons are picked automatically. Advanced keeps every v7 rule unchanged.
+  let matchRules = settings.rules === 'advanced' ? 'advanced' : 'simple';
+  function simpleRules() { return state ? state.rules !== 'advanced' : matchRules !== 'advanced'; }
+  const SIMPLE_ABILITY = { Dart: 'warp', Aegis: 'barrier', Vector: 'repulsor' };
+  const SIMPLE_WEAPON = { Dart: 'torpedo', Aegis: 'shield', Vector: 'cryo' };
+  const ABILITY_UI = {
+    warp: { name: 'WARP', icon: '⇥', desc: 'Jump forward along your drift, through walls.' },
+    barrier: { name: 'SHIELD', icon: '⛉', desc: 'A wall ahead of you that blocks enemy shots for 12 s.' },
+    repulsor: { name: 'PULSE', icon: '◎', desc: 'Push every nearby ship away from you.' },
+    tow: { name: 'TOW', icon: '⛓', desc: 'Latch a friendly or frozen ship and drag it.' }
+  };
+  const SHIP_DESC = {
+    Dart: 'Dart: the fastest ship. Ability WARP jumps you forward.',
+    Aegis: 'Aegis: slow and tough, captures relays fastest. Ability SHIELD blocks enemy shots.',
+    Vector: 'Vector: the longest gun range. Ability PULSE pushes nearby ships away.'
+  };
+  function burnCost(u) { return simpleRules() || isUnitDocked(u) ? 0 : BURN_COST; }
+  function tetherCost() { return simpleRules() ? 0 : TETHER_COST; }
+  function modCost(key) { return simpleRules() ? 0 : MODULES[key].cost; }
+  const AUTO_SWING_MAX = 8;            // safety stop for an auto swing (a full turn takes about 3-5 s)
   function saveSettings() { try { localStorage.setItem('nv-settings', JSON.stringify(settings)); } catch (err) { /* ignore */ } }
   function fnt(bold, px) { return (bold ? 'bold ' : '') + Math.round(px * (settings.largeText ? 1.35 : 1)) + 'px monospace'; }
   const SNAP = Math.PI / 12;            // 15 degrees
@@ -630,7 +762,10 @@
       ready: { cyan: false, amber: false },
       round: 1,
       roundT: 0,
-      roundDur: firstRoundLen
+      roundDur: firstRoundLen,
+      rules: matchRules,
+      mission: null,
+      gateMark: { cyan: 100, amber: 100 }
     };
   }
 
@@ -642,7 +777,7 @@
       status: 'nominal', // nominal | frozen | shattered
       range, fireInterval, fireCd: Math.random() * 0.4, power,
       docked: false, thawTimer: 0,
-      modules: LOADOUTS[role].slice(), moduleCd: {},
+      modules: matchRules === 'advanced' ? LOADOUTS[role].slice() : [SIMPLE_ABILITY[role]], moduleCd: {},
       tether: null, tow: null, lastPing: -1,
       plan: emptyPlan(),
       upgradePts: 0, weapon: null       // weapon: { type, charges }
@@ -662,9 +797,9 @@
   function planCost(u) {
     const p = u.plan;
     let c = 0;
-    if (p.launch && !isUnitDocked(u)) c += BURN_COST;
-    if (p.grapple) c += TETHER_COST;
-    p.mods.forEach((m, i) => { if (m !== null) c += MODULES[u.modules[i]].cost; });
+    if (p.launch) c += burnCost(u);
+    if (p.grapple) c += tetherCost();
+    p.mods.forEach((m, i) => { if (m !== null) c += modCost(u.modules[i]); });
     return c;
   }
 
@@ -774,11 +909,10 @@
     const dx = Math.cos(ang), dy = Math.sin(ang), d = 1;
     pow = clamp(pow === undefined ? 1 : pow, MIN_POW, 1);
 
-    const freeLaunch = isUnitDocked(u);
-    const burnCost = freeLaunch ? 0 : BURN_COST;
-    if (state.flux[u.team] < burnCost) return false;
+    const cost = burnCost(u);
+    if (state.flux[u.team] < cost) return false;
 
-    state.flux[u.team] -= burnCost;
+    state.flux[u.team] -= cost;
     u.tether = null;
     const mod = getLocalModifiers(u.x, u.y, u.team);
     const spd = u.speed * mod.speedMult * pow;
@@ -914,7 +1048,8 @@
   }
 
   function addText(x, y, txt, color) {
-    state.texts.push({ x, y, txt, color, life: 0.9, maxLife: 0.9 });
+    for (let k = 0; k < 6 && state.texts.some(t => Math.abs(t.x - x) < 70 && Math.abs(t.y - y) < 11); k++) y -= 12;
+    state.texts.push({ x, y, txt, color, life: 1.2, maxLife: 1.2 });
   }
 
   function ricochetFx(u) {
@@ -954,8 +1089,8 @@
     if (mode === 'sling' && sp < 20) return false;
     if (mode === 'reel' && isUnitDocked(u)) return false;
     const a = grappleCandidate(u);
-    if (!a || state.flux[u.team] < TETHER_COST) return false;
-    state.flux[u.team] -= TETHER_COST;
+    if (!a || state.flux[u.team] < tetherCost()) return false;
+    state.flux[u.team] -= tetherCost();
     u.docked = false;
     if (mode === 'reel') {
       u.tether = { anchorId: a.id, mode: 'reel' };
@@ -968,10 +1103,23 @@
     const cross = rx * u.vy - ry * u.vx;
     u.tether = {
       anchorId: a.id, mode: 'sling', radius, angle: Math.atan2(ry, rx),
-      dir: cross >= 0 ? 1 : -1, speed: sp, swept: 0, time: 0, dur: u.plan.tetherDur || 1
+      dir: cross >= 0 ? 1 : -1, speed: sp, swept: 0, time: 0, dur: u.plan.tetherDur || 1,
+      auto: !u.plan.tetherDur, goal: enemyGate(u.team)
     };
     addText(u.x, u.y - u.r - 8, 'TETHER', COLORS[u.team]);
     return true;
+  }
+
+  // Auto swing (Simple rules, or a tether order with no timer): let go once the hull's heading points at the
+  // enemy gate (within ~10 degrees). A full turn always passes that heading; safety stop after 8 s.
+  function swingFacesGoal(t, a) {
+    if (t.time >= AUTO_SWING_MAX || t.swept >= Math.PI * 2.2) return true;
+    if (t.time < 0.15) return false;
+    const hx = -Math.sin(t.angle) * t.dir, hy = Math.cos(t.angle) * t.dir;
+    const px = a.x + Math.cos(t.angle) * t.radius, py = a.y + Math.sin(t.angle) * t.radius;
+    const gx = t.goal.x - px, gy = t.goal.y - py;
+    const gl = Math.hypot(gx, gy) || 1;
+    return (hx * gx + hy * gy) / gl > 0.985;
   }
 
   function releaseTether(u) {
@@ -1004,7 +1152,7 @@
     // Rope tether: the hull swings around the anchor at constant speed until the rope's time runs out.
     let dAng = t.dir * t.speed * speedMult / t.radius * dt;
     t.time += dt;
-    const done = t.time >= t.dur;
+    const done = t.auto ? swingFacesGoal(t, a) : t.time >= t.dur;
     t.angle += dAng;
     t.swept += Math.abs(dAng);
     u.x = a.x + Math.cos(t.angle) * t.radius;
@@ -1023,7 +1171,7 @@
     if (u.status !== 'nominal' || state.winner) return 'offline';
     if (key === 'tow' && u.tow) return null; // cutting is always allowed
     if ((u.moduleCd[key] || 0) > 0) return 'cooldown';
-    if (state.flux[u.team] < m.cost) return 'flux';
+    if (state.flux[u.team] < modCost(key)) return 'flux';
     if (key === 'warp' && Math.hypot(u.vx, u.vy) < 10) return 'needs drift';
     if (key === 'tow' && !towCandidate(u)) return 'no target';
     return null;
@@ -1043,7 +1191,8 @@
     else if (key === 'tow') ok = doTow(u);
     else if (key === 'warp') ok = doWarp(u);
     if (ok) {
-      state.flux[u.team] -= MODULES[key].cost;
+      if (state.mission && isHumanPilot(u)) missionEvent('ability');
+      state.flux[u.team] -= modCost(key);
       u.moduleCd[key] = MODULES[key].cd;
     }
     return ok;
@@ -1239,6 +1388,7 @@
   function pressReady() {
     if (state.phase === 'pick') { confirmPick(); return; }
     if (state.phase !== 'plan' || state.winner || replay.active) return;
+    coachDone('go');
     state.ready[state.planTeam] = true;
     sfx('ready');
     if (!vsAI && !state.ready.amber) {
@@ -1265,6 +1415,7 @@
   function startRound() {
     if (state.phase !== 'plan' || state.winner) return;
     state.stats = newStats();
+    state.gateMark = { cyan: state.gates.cyan.shield, amber: state.gates.amber.shield };
     // Every order takes effect at the start of the round. Launches resolve first, in unit order;
     // a launch the team cannot pay for is dropped.
     for (const u of state.units) {
@@ -1302,6 +1453,7 @@
     state.lastSummary = { round: state.round, stats: st };
     state.round += 1;
     state.roundT = 0;
+    if (state.round > 1) coachDone('watch');
     beginPlanning();
     showSummary();
     sfx('end');
@@ -1368,25 +1520,30 @@
   }
 
   // ================= Phase 4: end-of-round summary =================
+  // Short banner after each round: only the one to three things that mattered.
+  let sumTimer = 0;
   function showSummary() {
     const sm = state.lastSummary;
-    if (!sm) return;
-    const rows = [['', 'CYAN', 'AMBER'], ['Hits', 'hits'], ['Freezes', 'freezes'], ['Shatters', 'shatters'], ['Relay captures', 'captures'], ['Tasks → upgrades', 'tasks'], ['Launches', 'launches'], ['Flux spent', 'flux']];
-    const tb = document.getElementById('sum-table');
-    tb.textContent = '';
-    rows.forEach((r, k) => {
-      const tr = document.createElement('tr');
-      const cells = k === 0 ? r : [r[0], sm.stats.cyan[r[1]], sm.stats.amber[r[1]]];
-      cells.forEach((c, ci) => {
-        const td = document.createElement('td');
-        td.textContent = String(c);
-        if (k === 0 && ci > 0) td.style.color = ci === 1 ? COLORS.cyan : COLORS.amber;
-        tr.appendChild(td);
-      });
-      tb.appendChild(tr);
-    });
-    document.getElementById('sum-title').textContent = `ROUND ${sm.round} SUMMARY`;
-    document.getElementById('summary').classList.add('open');
+    if (!sm || state.mission) return;
+    const me = vsAI ? TEAM_CYAN : state.planTeam;
+    const them = me === TEAM_CYAN ? TEAM_AMBER : TEAM_CYAN;
+    const a = sm.stats[me], b = sm.stats[them];
+    const bits = [];
+    const gd = Math.round((state.gateMark[them] || 0) - state.gates[them].shield);
+    const gm = Math.round((state.gateMark[me] || 0) - state.gates[me].shield);
+    if (a.captures) bits.push(`${vsAI ? 'You' : teamName(me)} captured ${a.captures} relay${a.captures > 1 ? 's' : ''}`);
+    if (b.captures) bits.push(`${vsAI ? 'Enemy' : teamName(them)} captured ${b.captures} relay${b.captures > 1 ? 's' : ''}`);
+    if (a.freezes || a.shatters) bits.push(`${vsAI ? 'You' : teamName(me)} froze ${a.freezes + a.shatters} ship${a.freezes + a.shatters > 1 ? 's' : ''}`);
+    if (b.freezes || b.shatters) bits.push(`${vsAI ? 'Enemy' : teamName(them)} froze ${b.freezes + b.shatters} ship${b.freezes + b.shatters > 1 ? 's' : ''}`);
+    if (gd > 0) bits.push(`${vsAI ? 'Enemy' : teamName(them)} gate −${gd}%`);
+    if (gm > 0) bits.push(`${vsAI ? 'Your' : teamName(me)} gate −${gm}%`);
+    if (!bits.length) bits.push(a.hits || b.hits ? `Hits: ${vsAI ? 'you' : teamName(me)} ${a.hits}, ${vsAI ? 'enemy' : teamName(them)} ${b.hits}` : 'No hits this round');
+    document.getElementById('sum-title').textContent = `ROUND ${sm.round}`;
+    document.getElementById('sum-text').textContent = bits.slice(0, 3).join(' · ');
+    const el = document.getElementById('summary');
+    el.classList.add('open');
+    clearTimeout(sumTimer);
+    sumTimer = setTimeout(() => el.classList.remove('open'), 3500);
   }
 
   // Queued orders that trigger during the run phase. No order can add thrust: launches resolved at round start.
@@ -1412,7 +1569,7 @@
 
   // GUESS: simple AI orders. includePilot=false plans only the computer-flown wingmates of a human side.
   function aiPlanTeam(team, includePilot) {
-    if (!humanTeam(team)) {
+    if (!humanTeam(team) && !simpleRules()) {
       for (const n of state.relays) {
         if (n.owner === team && n.mod === 'none' && n.cooldown <= 0 && state.flux[team] >= 18) {
           const pick = n.id === 'R2' ? 'suppress' : (Math.abs(n.x - enemyGate(team).x) < 400 ? 'overclock' : 'amp');
@@ -1438,24 +1595,24 @@
       }
       const dest = targetRelay ? { x: targetRelay.x + (Math.random() - 0.5) * 60, y: targetRelay.y + (Math.random() - 0.5) * 60 } : { x: eg.x, y: eg.y };
       const wantLaunch = docked ? Math.random() < 0.7 : (sp < 30 && Math.random() < 0.5);
-      const cost = docked ? 0 : BURN_COST;
+      const cost = burnCost(au);
       if (wantLaunch && budget - cost >= 8) {
         au.plan.launch = { ang: Math.atan2(dest.y - au.y, dest.x - au.x), pow: 0.7 + Math.random() * 0.3 };
         budget -= cost;
       }
-      if (sp > 40 && Math.random() < 0.3 && budget >= TETHER_COST) { au.plan.grapple = 'sling'; au.plan.tetherDur = TETHER_TIMES[Math.floor(Math.random() * 2)]; budget -= TETHER_COST; }
+      if (sp > 40 && Math.random() < 0.3 && budget >= tetherCost()) { au.plan.grapple = 'sling'; au.plan.tetherDur = TETHER_TIMES[Math.floor(Math.random() * 2)]; budget -= tetherCost(); }
       aiUpgrades(au);
       const ne = nearestEnemy(au);
       const towardGate = au.plan.launch ? Math.cos(au.plan.launch.ang) * (eg.x - au.x) > 0 : au.vx * (eg.x - au.x) > 20 * Math.abs(eg.x - au.x) / 500;
       for (let i = 0; i < au.modules.length; i++) {
         const key = au.modules[i];
-        if ((au.moduleCd[key] || 0) > nextRoundLen() - 1 || budget < MODULES[key].cost || Math.random() < 0.4) continue;
+        if ((au.moduleCd[key] || 0) > nextRoundLen() - 1 || budget < modCost(key) || Math.random() < 0.4) continue;
         let want = false;
         if (key === 'repulsor') want = ne && ne.d < 160;
         else if (key === 'barrier') want = ne && ne.d < 260;
         else if (key === 'warp') want = budget > 30 && towardGate;
         else if (key === 'tow') want = !!(towCandidate(au) && towCandidate(au).status === 'frozen');
-        if (want) { au.plan.mods[i] = 0; budget -= MODULES[key].cost; }
+        if (want) { au.plan.mods[i] = 0; budget -= modCost(key); }
       }
     }
   }
@@ -1463,8 +1620,16 @@
   // ================= Phase 5: tasks, upgrades, torpedoes, mines =================
   function completeTask(u, key) {
     if (!u || u.status === 'shattered') return;
-    u.upgradePts++;
-    addText(u.x, u.y - u.r - 22, TASKS[key] + ' · UPGRADE!', COLORS.green);
+    if (state.mission) missionEvent(key);
+    if (simpleRules()) {
+      const wt = SIMPLE_WEAPON[u.role];
+      if (u.weapon && u.weapon.type === wt) u.weapon.charges += UPGRADES[wt].charges;
+      else u.weapon = { type: wt, charges: UPGRADES[wt].charges };
+      addText(u.x, u.y - u.r - 22, '+' + UPGRADES[wt].short, COLORS.green);
+    } else {
+      u.upgradePts++;
+      addText(u.x, u.y - u.r - 22, TASKS[key] + ' · UPGRADE!', COLORS.green);
+    }
     if (state.stats) state.stats[u.team].tasks++;
     if (isHumanPilot(u)) { sfx('capture'); buzz(40); }
   }
@@ -1483,6 +1648,7 @@
     if (!canOrder(u) || !u.weapon || u.weapon.charges <= 0) return false;
     pushHistory(u);
     u.plan.weapon = !u.plan.weapon;
+    coachDone('fire');
     changed();
     return true;
   }
@@ -1614,6 +1780,7 @@
     state.time += dt;
     state.roundT += dt;
     processOrders();
+    if (state.mission) missionCheck();
 
     // Passive Flux income
     for (const t of [TEAM_CYAN, TEAM_AMBER]) {
@@ -1929,6 +2096,7 @@
   }
 
   function checkVictory(dt) {
+    if (state.mission) return; // Learn-to-play missions cannot be lost
     const cyanNominal = state.units.filter(u => u.team === TEAM_CYAN && u.status === 'nominal');
     const amberNominal = state.units.filter(u => u.team === TEAM_AMBER && u.status === 'nominal');
 
@@ -1965,18 +2133,45 @@
     state.winReason = reason;
     const overlay = document.getElementById('overlay');
     const title = document.getElementById('win-title');
-    title.textContent = team === TEAM_CYAN ? 'CYAN VICTORY' : 'AMBER VICTORY';
+    title.textContent = vsAI ? (team === TEAM_CYAN ? 'YOU WIN' : 'YOU LOSE') : (team === TEAM_CYAN ? 'PLAYER 1 WINS' : 'PLAYER 2 WINS');
     title.style.color = COLORS[team];
-    document.getElementById('win-reason').textContent = reason;
+    const breach = /Breach/.test(reason);
+    const loser = team === TEAM_CYAN ? TEAM_AMBER : TEAM_CYAN;
+    const who = t => vsAI ? (t === TEAM_CYAN ? 'your' : 'the enemy') : (t === TEAM_CYAN ? 'Player 1\u2019s' : 'Player 2\u2019s');
+    document.getElementById('win-reason').textContent = breach
+      ? `Two ships held ${who(loser)} gate until it broke.`
+      : `Every one of ${who(loser)} ships is frozen or destroyed.`;
+    document.getElementById('btn-play-again').textContent = 'PLAY AGAIN';
+    document.getElementById('btn-ov-alt').textContent = 'MAIN MENU';
+    overlay.dataset.kind = 'match';
     overlay.classList.add('open');
   }
 
   function updateHUD() {
-    document.getElementById('flux-val').textContent = Math.floor(state.flux.cyan);
-    document.getElementById('cyan-alive').textContent = state.units.filter(u => u.team === TEAM_CYAN && u.status !== 'shattered').length;
-    document.getElementById('amber-alive').textContent = state.units.filter(u => u.team === TEAM_AMBER && u.status !== 'shattered').length;
-    document.getElementById('cyan-gate').textContent = Math.ceil(state.gates.cyan.shield) + '%';
-    document.getElementById('amber-gate').textContent = Math.ceil(state.gates.amber.shield) + '%';
+    if (!state) return;
+    const fb = document.getElementById('flux-box');
+    fb.hidden = simpleRules();
+    document.getElementById('flux-val').textContent = Math.floor(state.flux[vsAI ? TEAM_CYAN : state.planTeam]);
+    for (const team of [TEAM_CYAN, TEAM_AMBER]) {
+      const el = document.getElementById('pips-' + team);
+      const units = state.units.filter(u => u.team === team);
+      const key = units.map(u => u.status + (isHumanPilot(u) ? '*' : '')).join(',');
+      if (el._k !== key) {
+        el._k = key;
+        el.textContent = '';
+        for (const u of units) {
+          const d = document.createElement('span');
+          d.className = 'pip' + (u.status === 'frozen' ? ' frozen' : u.status === 'shattered' ? ' dead' : '') + (isHumanPilot(u) ? ' me' : '');
+          d.title = `${u.role}: ${u.status === 'nominal' ? 'ok' : u.status}` + (isHumanPilot(u) ? ' (you)' : '');
+          el.appendChild(d);
+        }
+      }
+      const tn = document.getElementById('tname-' + team);
+      const name = teamName(team);
+      if (tn.textContent !== name) tn.textContent = name;
+      document.getElementById('gfill-' + team).style.width = Math.max(0, Math.ceil(state.gates[team].shield)) + '%';
+      document.getElementById('team-' + team).style.visibility = state.mission && team === TEAM_AMBER ? 'hidden' : '';
+    }
   }
 
   // Coordinate mapping with optional frame rotation ("The Gate Is Down")
@@ -2300,19 +2495,7 @@
       }
     }
 
-    // Grapple target hint for the selected unit
-    const selU = state.units.find(x => x.id === selectedUnitId);
-    if (selU && selU.status === 'nominal' && !selU.tether) {
-      const ga = grappleCandidate(selU);
-      if (ga) {
-        ctx.strokeStyle = 'rgba(52, 211, 153, 0.7)';
-        ctx.lineWidth = 1.2;
-        ctx.setLineDash([2, 4]);
-        ctx.beginPath(); ctx.arc(ga.x, ga.y, ga.r + 6, 0, Math.PI * 2); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(selU.x, selU.y); ctx.lineTo(ga.x, ga.y); ctx.stroke();
-        ctx.setLineDash([]);
-      }
-    }
+    drawMissionMarker();
 
     // Projectiles
     for (const p of state.projectiles) {
@@ -2340,7 +2523,10 @@
       // Trajectory preview for visible drifting units (planning: the coast path over the next round)
       const planning = state.phase === 'plan';
       const hasLaunch = planning && u.plan.launch;
-      if (!shrouded && u.status !== 'shattered' && !u.tether && !hasLaunch && Math.hypot(u.vx, u.vy) > 5) {
+      const ownPlan = planning && u.team === state.planTeam && u.status === 'nominal';
+      if (ownPlan && !hasLaunch && dragUnit !== u && Math.hypot(u.vx, u.vy) > 5 && !u.tether) {
+        drawPlanPreview(u, null, isPilot(u) ? 0.7 : 0.35);
+      } else if (!shrouded && u.status !== 'shattered' && !u.tether && !hasLaunch && Math.hypot(u.vx, u.vy) > 5) {
         ctx.strokeStyle = u.team === TEAM_CYAN ? 'rgba(56,189,248,0.28)' : 'rgba(251,146,60,0.28)';
         ctx.lineWidth = 1.2;
         ctx.setLineDash([4, 4]);
@@ -2354,7 +2540,7 @@
 
       // Ghost paths for every queued launch on the planning side (your pilot bright, wingmates faint).
       if (hasLaunch && dragUnit !== u && u.team === state.planTeam) {
-        drawPlannedPath(u, u.plan.launch.ang, u.plan.launch.pow, isPilot(u) ? 0.85 : 0.4);
+        drawPlanPreview(u, u.plan.launch, isPilot(u) ? 0.85 : 0.4);
       }
 
       // Hull
@@ -2423,44 +2609,41 @@
       ctx.textAlign = 'center';
       ctx.fillText(u.status === 'frozen' ? '❄' : u.role[0], u.x, u.y + 3);
 
-      // Queued order tags (G / F / Q / E)
-      if (state.phase === 'plan' && u.team === state.planTeam && u.status === 'nominal') {
+      // Queued orders, in words, under your own ships
+      if (state.phase === 'plan' && u.team === state.planTeam && u.status === 'nominal' && isPilot(u)) {
         const tags = [];
-        if (u.plan.grapple) tags.push(u.plan.grapple === 'sling' ? 'G' + u.plan.tetherDur + 's' : 'F');
-        if (u.plan.weapon) tags.push('W');
-        u.plan.mods.forEach((m, i) => { if (m !== null) tags.push(i === 0 ? 'Q' : 'E'); });
+        if (u.plan.grapple) tags.push(u.plan.grapple === 'sling' ? (u.plan.tetherDur ? 'SWING ' + u.plan.tetherDur + 's' : 'SWING') : 'DOCK');
+        u.plan.mods.forEach((m, i) => { if (m !== null) tags.push(abilityName(u.modules[i])); });
+        if (u.plan.weapon && u.weapon) tags.push(UPGRADES[u.weapon.type].short);
         if (tags.length) {
           ctx.fillStyle = COLORS.green;
           ctx.font = fnt(true, 8);
-          ctx.fillText(tags.join(' '), u.x, u.y + u.r + 16);
+          ctx.fillText(tags.join(' · '), u.x, u.y + u.r + 16);
         }
       }
       ctx.globalAlpha = 1;
     }
 
-    // Drag vector preview
-    if (dragUnit && dragWorldPos && dragUnit.status === 'nominal') {
-      const free = isUnitDocked(dragUnit);
-      ctx.strokeStyle = free ? COLORS.green : COLORS.cyan;
-      ctx.lineWidth = 2;
-      ctx.globalAlpha = 0.45;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(dragUnit.x, dragUnit.y);
-      ctx.lineTo(dragWorldPos.x, dragWorldPos.y);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-
-      // Gravity- and ricochet-aware path over one round (ignores velocity fields and other hulls)
+    // Pull-back aim: rubber band behind the ship, full-round path ahead of it
+    if (dragUnit && dragWorldPos && aimOrigin && dragUnit.status === 'nominal') {
       const aim = dragAim();
+      const hx = dragUnit.x + (dragWorldPos.x - aimOrigin.x), hy = dragUnit.y + (dragWorldPos.y - aimOrigin.y);
+      ctx.strokeStyle = '#F8FAFC';
+      ctx.globalAlpha = 0.75;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(dragUnit.x, dragUnit.y); ctx.lineTo(hx, hy); ctx.stroke();
+      ctx.beginPath(); ctx.arc(hx, hy, 6, 0, Math.PI * 2); ctx.fillStyle = '#F8FAFC'; ctx.fill();
+      ctx.globalAlpha = 1;
       if (aim) {
-        drawPlannedPath(dragUnit, aim.ang, aim.pow, 1);
-        ctx.fillStyle = free ? COLORS.green : COLORS[dragUnit.team];
-        ctx.font = fnt(false, 10);
-        ctx.textAlign = 'left';
-        ctx.fillText(launchLabel(dragUnit, aim) + (free ? ' · FREE' : ' · 8 FX'), dragWorldPos.x + 8, dragWorldPos.y - 6);
+        drawPlanPreview(dragUnit, aim, 1);
+        ctx.fillStyle = '#F8FAFC';
+        ctx.font = fnt(true, 10);
+        ctx.textAlign = 'center';
+        const label = simpleRules() ? `POWER ${Math.round(aim.pow * 100)}%` : launchLabel(dragUnit, aim) + (isUnitDocked(dragUnit) ? ' · FREE' : ' · 8 FX');
+        ctx.fillText(label, hx, hy + 18);
       }
     }
+    drawChip();
 
     // Particles
     for (const pt of state.particles) {
@@ -2490,24 +2673,97 @@
   function launchLabel(u, l) { return `${angDeg(l.ang)}° · ${Math.round(l.pow * 100)}% · ${Math.round(launchSpeed(u, l.pow))} px/s`; }
 
   // Launch from the current drag: angle (snapped if set, or with Shift), power by drag length.
+  // v8: pull-back aim. The ship launches opposite to the pull; full power at a 120 CSS px pull on any screen.
+  const PULL_FULL_PX = 120;
   function dragAim() {
-    if (!dragUnit || !dragWorldPos) return null;
-    const dx = dragWorldPos.x - dragUnit.x, dy = dragWorldPos.y - dragUnit.y;
-    const d = Math.hypot(dx, dy);
-    if (d < 8) return null;
+    if (!dragUnit || !dragWorldPos || !aimOrigin) return null;
+    const dx = aimOrigin.x - dragWorldPos.x, dy = aimOrigin.y - dragWorldPos.y;
+    const px = Math.hypot(dx, dy) * getTransform().scale;
+    if (px < 12) return null;
     let ang = Math.atan2(dy, dx);
     if (settings.snap || shiftHeld) ang = Math.round(ang / SNAP) * SNAP;
-    return { ang, pow: clamp(d / POW_DRAG, MIN_POW, 1) };
+    return { ang, pow: clamp(px / PULL_FULL_PX, MIN_POW, 1) };
   }
 
-  function drawPlannedPath(u, ang, pow, alpha) {
-    const col = isUnitDocked(u) ? COLORS.green : COLORS[u.team];
-    const spd = launchSpeed(u, pow);
-    const pr = predictPath(u.x, u.y, Math.cos(ang) * spd, Math.sin(ang) * spd, u.r, u.team, PREVIEW_TIME);
+  // ================= v8: full-round path preview, including the Swing / Dock order =================
+  // Mirrors the run-phase rules: an order latches the first planet or station within grapple reach that the hull
+  // is closing on (sling also needs 20 px/s); a swing orbits at constant speed and lets go on its timer, or, with
+  // no timer, when the heading faces the enemy gate; a dock reels straight in. Ignores other hulls and fields.
+  function predictPlan(u, vx, vy, grapple, dur, seconds) {
+    const b = { x: u.x, y: u.y, vx, vy, r: u.r };
+    const pts = [{ x: b.x, y: b.y }];
+    const bounces = [];
+    const ws = settings.gravPreview ? wells() : [];
+    const step = 1 / 60;
+    let chip = null, docked = false, teth = null, used = false, swingAt = null;
+    for (let i = 0, n = Math.ceil(seconds / step); i < n; i++) {
+      if (teth) {
+        teth.time += step;
+        const dA = teth.dir * teth.speed / teth.radius * step;
+        teth.angle += dA; teth.swept += Math.abs(dA);
+        b.x = teth.a.x + Math.cos(teth.angle) * teth.radius;
+        b.y = teth.a.y + Math.sin(teth.angle) * teth.radius;
+        b.vx = -Math.sin(teth.angle) * teth.dir * teth.speed;
+        b.vy = Math.cos(teth.angle) * teth.dir * teth.speed;
+        if (teth.auto ? swingFacesGoal(teth, teth.a) : teth.time >= teth.dur) teth = null;
+        const ht = collideStatics(b, u.team, true);
+        if (ht.any) { teth = null; if (ht.ric) bounces.push({ x: b.x, y: b.y }); } // the rope snaps on any hit, as in play
+        if (i % 3 === 0 || ht.any) pts.push({ x: b.x, y: b.y });
+        continue;
+      }
+      applyGravity(b, step, ws);
+      b.x += b.vx * step;
+      b.y += b.vy * step;
+      const h = collideStatics(b, u.team, true);
+      if (h.ric) bounces.push({ x: b.x, y: b.y });
+      if (h.docked) { docked = true; pts.push({ x: b.x, y: b.y }); break; }
+      if (!used) {
+        let a = null, bd = Infinity;
+        for (const an of state.anchors) {
+          const d = dist(b.x, b.y, an.x, an.y);
+          if (d <= an.r + u.r + GRAPPLE_RANGE && d < bd) { a = an; bd = d; }
+        }
+        if (a) {
+          const dx = a.x - b.x, dy = a.y - b.y, sp = Math.hypot(b.vx, b.vy);
+          const dot = dx * b.vx + dy * b.vy;
+          const slingOk = sp >= 20 && dot > -0.3 * bd * sp;
+          if (!chip && slingOk) chip = a;
+          if (grapple === 'sling' && slingOk) {
+            used = true; chip = a; swingAt = { x: b.x, y: b.y };
+            const rx = b.x - a.x, ry = b.y - a.y;
+            teth = { a, radius: Math.max(a.r + u.r + 4, Math.hypot(rx, ry)), angle: Math.atan2(ry, rx),
+              dir: (rx * b.vy - ry * b.vx) >= 0 ? 1 : -1, speed: sp, time: 0, swept: 0, dur: dur || 1, auto: !dur, goal: enemyGate(u.team) };
+          } else if (grapple === 'reel' && dot > 0) {
+            used = true; chip = a;
+            pts.push({ x: b.x, y: b.y });
+            const tgt = a.r + u.r + 2;
+            pts.push({ x: a.x - dx / bd * tgt, y: a.y - dy / bd * tgt });
+            docked = true;
+            break;
+          }
+        }
+      }
+      if (i % 3 === 0 || h.any) pts.push({ x: b.x, y: b.y });
+    }
+    if (!docked) pts.push({ x: b.x, y: b.y });
+    return { pts, bounces, docked, chip, swingAt };
+  }
+
+  // Preview of a ship's orders this round. launch: {ang, pow} or null (coast on current drift).
+  function planOf(u, launch) {
+    let vx = u.vx, vy = u.vy;
+    if (launch) { const spd = launchSpeed(u, launch.pow); vx = Math.cos(launch.ang) * spd; vy = Math.sin(launch.ang) * spd; }
+    if (!launch && Math.hypot(vx, vy) < 1) return null;
+    return predictPlan(u, vx, vy, u.plan.grapple, u.plan.tetherDur, state.phase === 'plan' ? nextRoundLen() : PREVIEW_TIME);
+  }
+  function drawPlanPreview(u, launch, alpha) {
+    const pr = planOf(u, launch);
+    if (!pr) return null;
+    const col = isUnitDocked(u) && launch && !simpleRules() ? COLORS.green : COLORS[u.team];
     ctx.globalAlpha = alpha;
     ctx.strokeStyle = col;
-    ctx.lineWidth = 2;
-    ctx.setLineDash([6, 4]);
+    ctx.lineWidth = isPilot(u) ? 2.4 : 1.6;
+    ctx.setLineDash([7, 5]);
     ctx.beginPath();
     ctx.moveTo(pr.pts[0].x, pr.pts[0].y);
     for (const q of pr.pts) ctx.lineTo(q.x, q.y);
@@ -2517,10 +2773,69 @@
       ctx.beginPath(); ctx.arc(bp.x, bp.y, 4, 0, Math.PI * 2);
       ctx.fillStyle = '#F8FAFC'; ctx.fill();
     }
+    // Ghost hull where the ship ends the round, and a direction arrow
     const end = pr.pts[pr.pts.length - 1];
+    const prev = pr.pts[Math.max(0, pr.pts.length - 3)];
     ctx.beginPath(); ctx.arc(end.x, end.y, u.r, 0, Math.PI * 2);
-    ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.setLineDash([2, 3]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.setLineDash([2, 3]); ctx.stroke(); ctx.setLineDash([]);
+    if (!pr.docked && Math.hypot(end.x - prev.x, end.y - prev.y) > 0.5) {
+      const ang = Math.atan2(end.y - prev.y, end.x - prev.x);
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(end.x + Math.cos(ang) * (u.r + 9), end.y + Math.sin(ang) * (u.r + 9));
+      ctx.lineTo(end.x + Math.cos(ang + 2.5) * (u.r + 2), end.y + Math.sin(ang + 2.5) * (u.r + 2));
+      ctx.lineTo(end.x + Math.cos(ang - 2.5) * (u.r + 2), end.y + Math.sin(ang - 2.5) * (u.r + 2));
+      ctx.closePath(); ctx.fill();
+    }
     ctx.globalAlpha = 1;
+    return pr;
+  }
+
+  // The tappable ring on the first planet or station along your pilot's path this round.
+  let pilotChip = null;
+  function drawChip() {
+    pilotChip = null;
+    if (!state || state.phase !== 'plan' || replay.active) return;
+    const u = pilotOf(state.planTeam);
+    if (!u || !canOrder(u) || u.tether) return;
+    const launch = dragUnit === u ? dragAim() : u.plan.launch;
+    const pr = planOf(u, launch);
+    if (!pr || !pr.chip) {
+      if (u.plan.grapple) {
+        ctx.fillStyle = '#94A3B8'; ctx.font = fnt(true, 8); ctx.textAlign = 'center';
+        ctx.fillText((u.plan.grapple === 'sling' ? 'SWING' : 'DOCK') + ': NO PLANET OR STATION ON PATH', u.x, u.y + u.r + 27);
+      }
+      return;
+    }
+    const a = pr.chip;
+    pilotChip = { a, mode: u.plan.grapple };
+    const on = !!u.plan.grapple;
+    const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 260);
+    ctx.strokeStyle = on ? COLORS.green : 'rgba(248,250,252,' + (0.45 + 0.4 * pulse) + ')';
+    ctx.lineWidth = on ? 2.5 : 1.8;
+    ctx.setLineDash(on ? [] : [5, 4]);
+    ctx.beginPath(); ctx.arc(a.x, a.y, a.r + 10, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    const label = !on ? 'SWING?' : u.plan.grapple === 'reel' ? 'DOCK ⚓' : (u.plan.tetherDur ? `SWING ${u.plan.tetherDur}s ↻` : 'SWING ↻');
+    ctx.font = fnt(true, 10);
+    const tw = ctx.measureText(label).width + 14;
+    // label pill, kept upright when the arena is turned for portrait screens
+    const lx = a.x, ly = a.y - a.r - 22;
+    ctx.save();
+    ctx.translate(lx, ly);
+    if (uprightText) ctx.rotate(-Math.PI / 2);
+    ctx.fillStyle = on ? COLORS.green : 'rgba(15,23,42,0.92)';
+    ctx.strokeStyle = on ? COLORS.green : 'rgba(248,250,252,0.7)';
+    ctx.lineWidth = 1.2;
+    const h = 18, r = 9;
+    ctx.beginPath();
+    ctx.moveTo(-tw / 2 + r, -h / 2); ctx.lineTo(tw / 2 - r, -h / 2); ctx.arc(tw / 2 - r, 0, r, -Math.PI / 2, Math.PI / 2);
+    ctx.lineTo(-tw / 2 + r, h / 2); ctx.arc(-tw / 2 + r, 0, r, Math.PI / 2, Math.PI * 1.5); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = on ? '#04140C' : '#F8FAFC';
+    ctx.textAlign = 'center';
+    rawFillText(label, 0, 4);
+    ctx.restore();
   }
 
   function renderNodePanel() {
@@ -2551,10 +2866,6 @@
   }
 
   // ================= Phase 2: unit command panel =================
-  const unitPanel = document.getElementById('unit-panel');
-  const upTitle = document.getElementById('up-title');
-  const upStatus = document.getElementById('up-status');
-  const upBtns = document.getElementById('up-btns');
 
   function selectedUnit() {
     return state.units.find(u => u.id === selectedUnitId) || null;
@@ -2566,35 +2877,7 @@
     buildUnitPanel();
   }
 
-  function buildUnitPanel() {
-    const u = selectedUnit();
-    if (!u) { unitPanel.classList.remove('open'); return; }
-    unitPanel.classList.add('open');
-    upBtns.innerHTML = '';
-    const acts = [
-      () => orderGrapple(u, 'sling'),
-      () => orderGrapple(u, 'reel'),
-      () => orderModule(u, 0),
-      () => orderModule(u, 1)
-    ];
-    for (const act of acts) {
-      const b = document.createElement('button');
-      b.addEventListener('click', () => { act(); setUpTip(b._tip); });
-      b.addEventListener('pointerenter', () => setUpTip(b._tip));
-      b.addEventListener('focus', () => setUpTip(b._tip));
-      upBtns.appendChild(b);
-    }
-    setUpTip('');
-    ordersKey = '';
-    updateUnitPanel();
-  }
-
-  function setBtn(b, title, sub, disabled, active) {
-    const html = `<span>${title}</span><span class="k">${sub}</span>`;
-    if (b._h !== html) { b.innerHTML = html; b._h = html; }
-    b.disabled = disabled;
-    b.classList.toggle('active', !!active);
-  }
+  function buildUnitPanel() { dockKey = ''; }
 
   // Only the planning side's human pilot takes orders; wingmates are computer controlled.
   function canOrder(u) {
@@ -2606,7 +2889,7 @@
     state.history.push({ id: u.id, plan: clonePlan(u.plan), pts: u.upgradePts, weapon: u.weapon ? Object.assign({}, u.weapon) : null });
     if (state.history.length > 200) state.history.shift();
   }
-  function changed() { updateRoundBar(); tutorialCheck(); }
+  function changed() { updateRoundBar(); }
 
   // Planning-phase toggles. Nothing fires now; orders resolve at the start of the round.
   // F toggles auto-dock. G steps the rope tether: off -> 1 s -> 2 s -> 3 s -> off.
@@ -2628,6 +2911,7 @@
     if (!canOrder(u) || !u.modules[idx]) return false;
     pushHistory(u);
     u.plan.mods[idx] = u.plan.mods[idx] === null ? 0 : null;
+    coachDone('ability');
     changed();
     return true;
   }
@@ -2635,6 +2919,8 @@
     if (!canOrder(u)) return false;
     pushHistory(u);
     u.plan.launch = l ? { ang: l.ang, pow: clamp(l.pow, MIN_POW, 1) } : null;
+    if (l) coachDone('aim');
+    if (l && state.mission) document.getElementById('mission').classList.add('min');
     changed();
     return true;
   }
@@ -2667,189 +2953,118 @@
     return true;
   }
 
-  // Order list: one row per queued order with edit (launch) and delete buttons.
-  const upOrders = document.getElementById('up-orders');
-  let ordersKey = '';
-  function renderOrderList(u) {
-    const editable = canOrder(u);
-    const showList = state.phase === 'plan' && u.team === state.planTeam && u.status === 'nominal';
-    const p = u.plan;
-    const rows = [];
-    if (showList) {
-      if (p.launch) rows.push({ k: 'launch', t: 'LAUNCH ' + launchLabel(u, p.launch) + (isUnitDocked(u) ? ' · free' : ' · 8 FX') });
-      if (p.grapple) rows.push({ k: 'grapple', t: (p.grapple === 'sling' ? `TETHER SWING ${p.tetherDur}s` : 'AUTO-DOCK') + ` · ${TETHER_COST} FX` });
-      if (p.weapon && u.weapon) rows.push({ k: 'weapon', t: `FIRE ${UPGRADES[u.weapon.type].short}` });
-      p.mods.forEach((m, i) => { if (m !== null) rows.push({ k: 'mod' + i, t: MODULES[u.modules[i]].name.toUpperCase() + ` · ${MODULES[u.modules[i]].cost} FX` }); });
-    }
-    const wtxt = u.weapon ? `${u.weapon.type}${u.weapon.charges}` : '-';
-    const key = u.id + '|' + editable + '|' + rows.map(r => r.t).join('|') + '|' + (showList && !rows.length) + '|' + u.upgradePts + '|' + wtxt + '|' + p.weapon;
-    if (key === ordersKey) return;
-    ordersKey = key;
-    upOrders.textContent = '';
-    if (!showList) return;
-    // Weapon slot and upgrade picks (earned by tasks)
-    if (u.weapon || u.upgradePts > 0) {
-      const d = document.createElement('div'); d.className = 'ord';
-      const t = document.createElement('span'); t.className = 't';
-      t.textContent = u.weapon ? `WEAPON: ${UPGRADES[u.weapon.type].short} ×${u.weapon.charges}` : 'WEAPON: none';
-      d.appendChild(t);
-      if (u.weapon) {
-        const b = document.createElement('button');
-        b.textContent = p.weapon ? 'QUEUED [W]' : 'FIRE [W]'; b.disabled = !editable;
-        b.classList.toggle('active', !!p.weapon);
-        b.title = UPGRADES[u.weapon.type].desc;
-        b.addEventListener('click', () => orderWeapon(u));
-        b.addEventListener('pointerenter', () => setUpTip(UPGRADES[u.weapon.type].desc));
-        d.appendChild(b);
-      }
-      upOrders.appendChild(d);
-      if (u.upgradePts > 0) {
-        const r = document.createElement('div'); r.className = 'ord'; r.style.flexWrap = 'wrap';
-        const t2 = document.createElement('span'); t2.className = 't'; t2.style.color = 'var(--green)';
-        t2.textContent = `UPGRADE READY ×${u.upgradePts}: pick one`;
-        r.appendChild(t2);
-        for (const [k, up] of Object.entries(UPGRADES)) {
-          const b = document.createElement('button'); b.textContent = up.short; b.title = up.desc; b.disabled = !editable;
-          b.addEventListener('click', () => chooseUpgrade(u, k));
-          b.addEventListener('pointerenter', () => setUpTip(up.desc));
-          r.appendChild(b);
-        }
-        upOrders.appendChild(r);
-      }
-    }
-    if (!rows.length) {
-      const d = document.createElement('div'); d.className = 'ord';
-      d.textContent = editable ? 'No orders: hull will coast. Drag from it, or press L.' : 'No orders this round.';
-      d.style.color = 'var(--muted)'; upOrders.appendChild(d); return;
-    }
-    for (const r of rows) {
-      const d = document.createElement('div'); d.className = 'ord';
-      const t = document.createElement('span'); t.className = 't'; t.textContent = r.t; d.appendChild(t);
-      const btn = (label, title, fn) => { const b = document.createElement('button'); b.textContent = label; b.title = title; b.disabled = !editable; b.addEventListener('click', fn); d.appendChild(b); };
-      if (r.k === 'launch') {
-        btn('↺', 'Turn left 5° [←]', () => nudgeLaunch(u, -5, 0));
-        btn('↻', 'Turn right 5° [→]', () => nudgeLaunch(u, 5, 0));
-        btn('−', 'Less power [↓]', () => nudgeLaunch(u, 0, -0.05));
-        btn('+', 'More power [↑]', () => nudgeLaunch(u, 0, 0.05));
-        btn('✕', 'Delete launch', () => setLaunch(u, null));
-      } else if (r.k === 'grapple') btn('✕', 'Delete', () => { pushHistory(u); p.grapple = null; p.tetherDur = 0; changed(); });
-      else if (r.k === 'weapon') btn('✕', 'Delete', () => orderWeapon(u));
-      else btn('✕', 'Delete', () => orderModule(u, Number(r.k.slice(3))));
-      upOrders.appendChild(d);
-    }
+  // ================= v8: bottom button dock (Ability, Fire, Undo, Pause, GO) =================
+  function abilityName(key) { return ABILITY_UI[key] ? ABILITY_UI[key].name : MODULES[key].name.split(' ')[0].toUpperCase(); }
+  const dockEls = {
+    ab: [document.getElementById('d-ab0'), document.getElementById('d-ab1')],
+    fire: document.getElementById('d-fire'),
+    undo: document.getElementById('d-undo'),
+    pause: document.getElementById('btn-pause'),
+    exec: document.getElementById('btn-exec')
+  };
+  let dockKey = '';
+  function setDbtn(b, ic, t, sub, disabled, active, hidden, title) {
+    b.hidden = !!hidden;
+    if (hidden) return;
+    const i = b.querySelector('.ic'); if (i && ic !== null && i.textContent !== ic) i.textContent = ic;
+    const tt = b.querySelector('.t'); if (tt.textContent !== t) tt.textContent = t;
+    const ss = b.querySelector('.s'); if (ss && sub !== null && ss.textContent !== sub) ss.textContent = sub;
+    b.disabled = !!disabled;
+    b.classList.toggle('active', !!active);
+    if (title !== undefined && b.title !== title) b.title = title;
   }
-
-  const upTip = document.getElementById('up-tip');
-  function setUpTip(txt) { upTip.textContent = txt || ''; }
-
-  function updateUnitPanel() {
-    const u = selectedUnit();
-    if (!u) { if (unitPanel.classList.contains('open')) unitPanel.classList.remove('open'); return; }
-    if (u.status === 'shattered') { selectUnit(null); return; }
-    upTitle.textContent = `${u.id} · ${u.role.toUpperCase()}`;
-    upTitle.style.color = COLORS[u.team];
-    const sp = Math.hypot(u.vx, u.vy);
-    const b = upBtns.children;
-    const planning = state.phase === 'plan';
-    const own = u.team === state.planTeam;
-    const mineCtl = canOrder(u);
-    upTitle.textContent = `${u.id} · ${u.role.toUpperCase()}` + (state.phase === 'pick' ? '' : isHumanPilot(u) ? ' · PILOT' : (humanTeam(u.team) ? ' · WINGMATE (CPU)' : ' · CPU'));
-    document.getElementById('up-clear').style.display = mineCtl && planCount(u) ? '' : 'none';
-    renderOrderList(u);
-
-    if (state.phase === 'pick') {
-      const mine = u.team === state.planTeam;
-      upStatus.textContent = !mine ? 'NOT YOUR SIDE' : state.pickId === u.id ? 'SELECTED · PRESS CONFIRM' : 'TAP TO SELECT';
-      setBtn(b[0], 'TETHER SWING', 'G · rope 1-3 s', true, false);
-      setBtn(b[1], 'AUTO-DOCK', 'F', true, false);
-      for (let i = 0; i < 2; i++) { const m = MODULES[u.modules[i]]; setBtn(b[2 + i], m.name.toUpperCase(), `${i === 0 ? 'Q' : 'E'} · ${m.cost} FX`, true, false); b[2 + i]._tip = m.desc; }
-      setUpTip(`${u.role}: speed ${u.speed} px/s, hull ${u.maxIntegrity}, weapon range ${u.range} px.`);
-      return;
-    }
-
-    if (planning) {
-      const ok = canOrder(u);
-      const p = u.plan;
-      const bits = [];
-      if (p.launch) bits.push(isUnitDocked(u) ? 'LAUNCH (FREE)' : 'BURN 8 FX');
-      upStatus.textContent = u.status === 'frozen' ? 'FROZEN · NO ORDERS'
-        : !own ? 'ENEMY'
-        : !isPilot(u) ? 'COMPUTER CONTROLLED'
-        : (bits.length || planCount(u)) ? `PLAN ${planCost(u)} FX` + (bits.length ? ' · ' + bits.join(' ') : '')
-        : (isUnitDocked(u) ? 'DOCKED · DRAG TO LAUNCH' : (sp > 5 ? 'DRIFTING · DRAG TO BURN' : 'IDLE · DRAG TO BURN'));
-      setBtn(b[0], 'TETHER SWING', p.grapple === 'sling' ? `G · rope ${p.tetherDur}s · tap to change` : `G · ${TETHER_COST} FX · next anchor`, !ok, p.grapple === 'sling');
-      setBtn(b[1], 'AUTO-DOCK', p.grapple === 'reel' ? 'F · queued · next anchor' : `F · ${TETHER_COST} FX · at next anchor`, !ok, p.grapple === 'reel');
-      for (let i = 0; i < 2; i++) {
-        const key = u.modules[i];
-        const m = MODULES[key];
-        const cd = u.moduleCd[key] || 0;
-        const at = p.mods[i];
-        const sub = `${i === 0 ? 'Q' : 'E'} · ${m.cost} FX` + (at !== null ? ' · queued' : ' · tap to queue') + (cd > 0 ? ` · cd ${cd.toFixed(1)}s` : '');
-        setBtn(b[2 + i], m.name.toUpperCase(), sub, !ok, at !== null);
-        b[2 + i].title = m.desc;
-        b[2 + i]._tip = m.desc;
-      }
-      b[0]._tip = 'Tether swing: at the next planet or station you reach, a rope latches and swings the hull around it for 1, 2 or 3 s (tap again to change), then lets go along the new heading.';
-      b[1]._tip = 'Auto-dock: at the next planet or station you approach, arrest all momentum and reel in to dock (next launch is free).';
-      return;
-    }
-
-    upStatus.textContent = (u.status === 'frozen' ? 'FROZEN'
-      : u.tether ? (u.tether.mode === 'sling' ? 'TETHERED' : 'REELING IN')
-      : u.tow ? 'TOWING'
-      : isUnitDocked(u) ? 'DOCKED' : (sp > 5 ? 'DRIFTING' : 'IDLE')) + ' · ORDERS LOCKED';
-    const p = u.plan;
-    setBtn(b[0], 'TETHER SWING', p.grapple === 'sling' ? 'G · waiting for anchor' : (u.tether && u.tether.mode === 'sling' ? `G · swinging ${(u.tether.dur - u.tether.time).toFixed(1)}s` : 'G · not queued'), true, p.grapple === 'sling' || (u.tether && u.tether.mode === 'sling'));
-    setBtn(b[1], 'AUTO-DOCK', p.grapple === 'reel' ? 'F · waiting for anchor' : (u.tether && u.tether.mode === 'reel' ? 'F · reeling' : 'F · not queued'), true, p.grapple === 'reel' || (u.tether && u.tether.mode === 'reel'));
+  // The ship whose buttons the dock shows: the planning side's pilot, or your own pilot while a round plays.
+  function dockPilot() {
+    const team = state.phase === 'plan' ? state.planTeam : (vsAI ? TEAM_CYAN : state.planTeam);
+    const p = pilotOf(team);
+    return p && p.status !== 'shattered' ? p : null;
+  }
+  function roundsLeft(sec) { return Math.max(1, Math.ceil(sec / Math.max(1, roundLen))); }
+  function updateDock() {
+    if (!state) return;
+    const u = dockPilot();
+    const planning = state.phase === 'plan' && !replay.active && !state.winner;
+    const running = state.phase === 'run';
+    const ok = u && canOrder(u);
     for (let i = 0; i < 2; i++) {
-      const key = u.modules[i];
-      const m = MODULES[key];
+      const b = dockEls.ab[i];
+      const key = u && u.modules[i];
+      if (!key) { setDbtn(b, '', '', '', true, false, true); continue; }
+      const ui = ABILITY_UI[key] || { icon: '◆', desc: MODULES[key].desc };
       const cd = u.moduleCd[key] || 0;
-      const at = p.mods[i];
-      const sub = `${i === 0 ? 'Q' : 'E'} · ` + (at !== null ? 'retrying' : (cd > 0 ? `cd ${cd.toFixed(1)}s` : 'ready next round'));
-      setBtn(b[2 + i], (key === 'tow' && u.tow) ? 'TOWING' : m.name.toUpperCase(), sub, true, at !== null || (key === 'tow' && u.tow));
+      const queued = u.plan.mods[i] !== null;
+      const cost = modCost(key);
+      let sub, dis = !ok;
+      if (u.status === 'frozen') { sub = 'FROZEN'; dis = true; }
+      else if (queued) sub = running ? 'WAITING' : 'ON ✓';
+      else if (cd > 0) { sub = running ? `${cd.toFixed(1)}s` : `IN ${roundsLeft(cd)} ROUND${roundsLeft(cd) > 1 ? 'S' : ''}`; if (planning && cd >= nextRoundLen()) dis = true; }
+      else sub = cost ? `${cost} FX` : (running ? 'NEXT ROUND' : 'READY');
+      if (running) dis = true;
+      setDbtn(b, ui.icon, abilityName(key), sub, dis, queued, false, `${abilityName(key)}: ${ui.desc || MODULES[key].desc} [${i === 0 ? 'Q' : 'E'}]`);
     }
+    // Fire: only when the pilot carries a weapon (or, in Advanced rules, has an upgrade to pick)
+    const pick = u && !simpleRules() && u.upgradePts > 0;
+    const hasW = u && u.weapon && u.weapon.charges > 0;
+    if (pick) setDbtn(dockEls.fire, '★', 'PICK WEAPON', `×${u.upgradePts}`, !ok, true, false, 'Choose the weapon this upgrade gives you');
+    else if (hasW) setDbtn(dockEls.fire, '✦', UPGRADES[u.weapon.type].short, u.plan.weapon ? 'ON ✓' : `×${u.weapon.charges}`, !ok, u.plan.weapon, false, UPGRADES[u.weapon.type].desc + ' [W]');
+    else setDbtn(dockEls.fire, '', '', '', true, false, true);
+    setDbtn(dockEls.undo, '↶', 'UNDO', null, !planning || !state.history.length, false, running);
+    setDbtn(dockEls.pause, null, paused ? 'RESUME' : 'PAUSE', null, !!state.winner, paused, !running);
+    const ex = dockEls.exec;
+    if (running) setDbtn(ex, null, `PLAYING ${Math.max(0, state.roundDur - state.roundT).toFixed(1)}s`, null, true, false, false);
+    else {
+      const lbl = vsAI || state.mission ? 'GO ▶' : (state.planTeam === TEAM_CYAN ? 'P1 READY ▶' : 'P2 GO ▶');
+      setDbtn(ex, null, lbl, null, !planning, false, false);
+    }
+    const pulse = planning && u && u.plan.launch;
+    ex.classList.toggle('pulse', !!pulse);
+  }
+  for (let i = 0; i < 2; i++) dockEls.ab[i].addEventListener('click', () => { const u = dockPilot(); if (u) orderModule(u, i); });
+  dockEls.fire.addEventListener('click', () => {
+    const u = dockPilot(); if (!u) return;
+    if (!simpleRules() && u.upgradePts > 0) openUpgradePicker(u); else orderWeapon(u);
+  });
+  dockEls.undo.addEventListener('click', () => undoOrder());
+
+  // Advanced rules: choose which weapon an earned upgrade becomes
+  function openUpgradePicker(u) {
+    const box = document.getElementById('up-pick-list');
+    box.textContent = '';
+    for (const [k, up] of Object.entries(UPGRADES)) {
+      const b = document.createElement('button');
+      b.className = 'mod-btn';
+      const t = document.createElement('span'); t.className = 'title'; t.textContent = up.name;
+      const d = document.createElement('span'); d.className = 'desc'; d.textContent = up.desc;
+      b.append(t, d);
+      b.addEventListener('click', () => { chooseUpgrade(u, k); closeSheet('up-pick'); });
+      box.appendChild(b);
+    }
+    openSheet('up-pick');
   }
 
-  // Round bar: phase, round timer, order count and cost, execute button
+  // Top status line: round, whose move, time left; plus the goal
+  function teamName(team) {
+    if (vsAI) return team === TEAM_CYAN ? 'YOU' : 'ENEMY';
+    return team === TEAM_CYAN ? 'P1' : 'P2';
+  }
   function updateRoundBar() {
+    if (!state) return;
     const ph = document.getElementById('rb-phase');
     const planning = state.phase === 'plan';
-    const who = vsAI ? '' : state.planTeam.toUpperCase() + ' ';
-    if (state.phase === 'pick') {
-      const t2 = `${vsAI ? '' : state.planTeam.toUpperCase() + ': '}CHOOSE YOUR HULL`;
-      if (ph.textContent !== t2) ph.textContent = t2;
-      ph.className = 'plan'; ph.style.color = COLORS[state.planTeam];
-      document.getElementById('rb-fill').style.width = '0%';
-      document.getElementById('rb-plan').textContent = state.pickId ? `${state.pickId} selected` : 'tap one of your hulls';
-      const exb = document.getElementById('btn-exec');
-      exb.disabled = !state.pickId;
-      exb.querySelector('.exec-long').textContent = 'CONFIRM HULL ✓ [ENTER]';
-      exb.querySelector('.exec-short').textContent = 'CONFIRM';
-      document.getElementById('btn-replay').disabled = true;
-      return;
-    }
-    const txt = `${MAPS[activeMap].name} · ROUND ${state.round} · ` + (state.winner ? 'OVER' : replay.active ? 'REPLAY' : planning ? who + 'PLANNING' : (paused ? 'PAUSED' : 'RUNNING'));
+    let txt;
+    if (state.winner) txt = 'MATCH OVER';
+    else if (replay.active) txt = `ROUND ${state.round - 1} · REPLAY`;
+    else if (planning) txt = `ROUND ${state.round} · ` + (vsAI ? 'YOUR MOVE' : `${teamName(state.planTeam)}'S MOVE`);
+    else txt = `ROUND ${state.round} · ` + (paused ? 'PAUSED' : 'PLAYING');
     if (ph.textContent !== txt) ph.textContent = txt;
     ph.className = planning ? 'plan' : 'run';
     ph.style.color = planning && !vsAI ? COLORS[state.planTeam] : '';
     document.getElementById('rb-fill').style.width = (planning ? 0 : Math.min(100, state.roundT / state.roundDur * 100)) + '%';
-    const team = state.planTeam;
-    const mine = state.units.filter(u => u.status === 'nominal' && u.team === team);
-    const n = mine.reduce((s, u) => s + planCount(u), 0);
-    const fx = mine.reduce((s, u) => s + planCost(u), 0);
-    const plan = planning ? `${n} order${n === 1 ? '' : 's'} · ${fx}/${Math.floor(state.flux[team])} FX · ${nextRoundLen()}s`
-                          : `${Math.max(0, state.roundDur - state.roundT).toFixed(1)}s left`;
-    const pl = document.getElementById('rb-plan');
-    if (pl.textContent !== plan) pl.textContent = plan;
-    pl.style.color = planning && fx > state.flux[team] ? 'var(--red)' : '';
-    const ex = document.getElementById('btn-exec');
-    ex.disabled = !planning || !!state.winner || replay.active;
+    const goal = state.mission ? `Learn to play · mission ${state.mission.k + 1} of ${MISSIONS.length}`
+      : (window.innerWidth < 520 ? 'Win: 2 ships in the enemy gate, or freeze all 3 enemies' : 'Goal: get 2 ships into the enemy gate, or freeze all 3 enemies');
+    const g = document.getElementById('goal');
+    if (g.textContent !== goal) g.textContent = goal;
     document.getElementById('btn-replay').disabled = !planning || !!state.winner || state.lastRec.length < 2;
-    document.getElementById('btn-replay').classList.toggle('active', replay.active);
-    const lbl = vsAI ? 'READY ▶' : `${team.toUpperCase()} READY ▶`;
-    const long = ex.querySelector('.exec-long'), short = ex.querySelector('.exec-short');
-    if (long.textContent !== lbl + ' [ENTER]') { long.textContent = lbl + ' [ENTER]'; short.textContent = vsAI ? 'READY' : team[0].toUpperCase() + ' READY'; }
   }
 
   // Pointer input
@@ -2858,54 +3073,68 @@
     return screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
   }
 
-  canvas.addEventListener('pointerdown', e => {
-    if (dragUnit) return; // ignore a second finger while aiming
-    const w = getPointerWorld(e);
-    // Minimum hit radius of ~24 CSS px for fingers (about 9 mm), ~14 px for a mouse.
-    const minHitPx = e.pointerType === 'mouse' ? 14 : 24;
-    const minHit = minHitPx / getTransform().scale;
-    // Check friendly unit grab: nearest unit inside its hit radius wins
-    let best = null, bestD = Infinity;
-    if (replay.active) return;
-    hideTip();
-    // Any hull can be tapped to inspect it; only your pilot can be dragged to plot a launch.
+  // ================= v8 pointer input =================
+  // Pull back from your ship (or from any empty spot) and let go: the ship launches the opposite way,
+  // power by pull length. Tap the ring on the anchor ahead to cycle Swing / Dock. Tap anything else for info.
+  let aimOrigin = null;      // world point the pull is measured from
+  let freeAim = null;        // { sx, sy, e } when the pull started on empty space (a short tap is then a tap)
+  function tapInfo(w, e, minHit) {
     for (const u of state.units) {
       if (u.status === 'shattered') continue;
-      const d = dist(w.x, w.y, u.x, u.y);
-      const bonus = canOrder(u) ? 6 : 0;
-      if (d <= Math.max(u.r + 12, minHit) + bonus && d - bonus < bestD) { best = u; bestD = d - bonus; }
+      if (dist(w.x, w.y, u.x, u.y) <= Math.max(u.r + 10, minHit)) { selectUnit(u); showTip(unitInfo(u), e); setTimeout(hideTip, 3200); return true; }
     }
-    if (best && state.phase === 'pick') { if (!pickHull(best)) selectUnit(best); return; }
-    if (best) {
-      selectUnit(best);
-      if (canOrder(best)) {
-        dragUnit = best;
-        dragWorldPos = w;
-        canvas.setPointerCapture(e.pointerId);
-      }
-      return;
-    }
-    // Planets, stations and gates: show what they do
-    const obj = objectAt(w, minHit);
-    if (obj && obj.kind !== 'relay') { showTip(obj.text, e); setTimeout(hideTip, 2600); }
-    // Check relay node click
     for (const n of state.relays) {
       if (dist(w.x, w.y, n.x, n.y) <= Math.max(n.coreR + 14, minHit)) {
-        selectedNodeId = n.id;
-        renderNodePanel();
-        selectUnit(null);
-        return;
+        if (!simpleRules()) { selectedNodeId = n.id; renderNodePanel(); selectUnit(null); return true; }
+        showTip(`${n.name}: park ships inside the ring to capture it (Aegis counts 1.5×). Holding 2 or more relays drains the enemy gate.`, e);
+        setTimeout(hideTip, 3500); return true;
       }
     }
-    selectedNodeId = null;
-    renderNodePanel();
-    selectUnit(null);
+    const obj = objectAt(w, minHit);
+    if (obj) { showTip(obj.text, e); setTimeout(hideTip, 3200); return true; }
+    selectedNodeId = null; renderNodePanel(); selectUnit(null);
+    return false;
+  }
+  function unitInfo(u) {
+    const side = u.team === TEAM_CYAN ? (vsAI ? 'Your' : 'Player 1') : (vsAI ? 'Enemy' : 'Player 2');
+    const who = isHumanPilot(u) ? (vsAI || state.planTeam === u.team ? 'you fly this ship' : 'piloted') : 'flown by the computer';
+    const st = u.status === 'frozen' ? ' FROZEN.' : '';
+    return `${side} ${u.role} (${who}). Health ${Math.ceil(u.integrity)}/${u.maxIntegrity}.${st} ${SHIP_DESC[u.role]}`;
+  }
+  canvas.addEventListener('pointerdown', e => {
+    if (dragUnit || replay.active || !state) return;
+    const w = getPointerWorld(e);
+    const sc = getTransform().scale;
+    const minHit = (e.pointerType === 'mouse' ? 14 : 24) / sc;
+    hideTip();
+    const pilot = pilotOf(state.planTeam);
+    const ctl = pilot && canOrder(pilot);
+    // 1. the Swing / Dock ring ahead of your ship
+    if (ctl && pilotChip && dist(w.x, w.y, pilotChip.a.x, pilotChip.a.y) <= pilotChip.a.r + 30 / sc + 8) {
+      cycleGrapple(pilot);
+      return;
+    }
+    // 2. your ship: pull back from it to aim (generous grab area)
+    if (ctl && dist(w.x, w.y, pilot.x, pilot.y) <= Math.max(pilot.r + 14, 40 / sc)) {
+      selectUnit(pilot);
+      dragUnit = pilot; aimOrigin = { x: pilot.x, y: pilot.y }; dragWorldPos = w; freeAim = null;
+      canvas.setPointerCapture(e.pointerId);
+      return;
+    }
+    // 3. anything else that is not empty space: show what it is
+    const onThing = state.units.some(u => u.status !== 'shattered' && dist(w.x, w.y, u.x, u.y) <= Math.max(u.r + 10, minHit))
+      || state.relays.some(n => dist(w.x, w.y, n.x, n.y) <= Math.max(n.coreR + 14, minHit));
+    if (onThing || !ctl) { tapInfo(w, e, minHit); return; }
+    // 4. empty space while planning: pull back from here to aim (a short tap shows info instead)
+    dragUnit = pilot; aimOrigin = w; dragWorldPos = w;
+    freeAim = { sx: e.clientX, sy: e.clientY, w, minHit, cx: e.clientX, cy: e.clientY };
+    canvas.setPointerCapture(e.pointerId);
   });
 
   canvas.addEventListener('pointermove', e => {
     shiftHeld = e.shiftKey;
     if (!dragUnit) {
-      if (e.pointerType === 'mouse' && !replay.active) {
+      if (e.pointerType === 'mouse' && !replay.active && state) {
         const obj = objectAt(getPointerWorld(e), 10 / getTransform().scale);
         if (obj) showTip(obj.text, e); else hideTip();
       }
@@ -2913,30 +3142,57 @@
     }
     dragWorldPos = getPointerWorld(e);
   });
-  canvas.addEventListener('pointerleave', () => hideTip());
+  canvas.addEventListener('pointerleave', () => { if (!dragUnit) hideTip(); });
 
   canvas.addEventListener('pointerup', e => {
     if (!dragUnit) return;
     dragWorldPos = getPointerWorld(e);
     shiftHeld = e.shiftKey;
-    // Short tap keeps any existing launch order; a real drag replaces it.
     const aim = dragAim();
-    if (aim) setLaunch(dragUnit, aim);
-    if (e.pointerType !== 'mouse') document.getElementById('hint').style.display = 'none';
-    dragUnit = null;
-    dragWorldPos = null;
+    const moved = freeAim ? Math.hypot(e.clientX - freeAim.sx, e.clientY - freeAim.sy) : 99;
+    if (aim && moved > 10) setLaunch(dragUnit, aim);
+    else if (freeAim) tapInfo(freeAim.w, e, freeAim.minHit);
+    dragUnit = null; dragWorldPos = null; aimOrigin = null; freeAim = null;
   });
-
-  canvas.addEventListener('pointercancel', () => {
-    dragUnit = null;
-    dragWorldPos = null;
-  });
+  canvas.addEventListener('pointercancel', () => { dragUnit = null; dragWorldPos = null; aimOrigin = null; freeAim = null; });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
 
-  // UI Buttons
+  // Swing / Dock order at the next planet or station the path reaches.
+  // Simple: off -> SWING -> DOCK -> off. Advanced: off -> SWING (auto) -> 1 s -> 2 s -> 3 s -> DOCK -> off.
+  function cycleGrapple(u) {
+    if (!canOrder(u)) return false;
+    pushHistory(u);
+    const p = u.plan;
+    if (!p.grapple) { p.grapple = 'sling'; p.tetherDur = 0; }
+    else if (p.grapple === 'sling') {
+      if (simpleRules()) { p.grapple = 'reel'; p.tetherDur = 0; }
+      else {
+        const k = p.tetherDur ? TETHER_TIMES.indexOf(p.tetherDur) : -1;
+        if (k + 1 < TETHER_TIMES.length) p.tetherDur = TETHER_TIMES[k + 1];
+        else { p.grapple = 'reel'; p.tetherDur = 0; }
+      }
+    } else { p.grapple = null; p.tetherDur = 0; }
+    coachDone('chip');
+    sfx('ready');
+    changed();
+    return true;
+  }
+
+  // ---- buttons ----
+  let menuPaused = false;
+  function openMenu() {
+    if (state && state.phase === 'run' && !paused && !state.winner) { paused = true; menuPaused = true; setPauseLabel(); }
+    openSheet('menu');
+  }
+  function resumeFromMenu() {
+    closeSheet('menu');
+    if (menuPaused) { paused = false; menuPaused = false; setPauseLabel(); }
+  }
+  document.getElementById('btn-menu').addEventListener('click', openMenu);
+  document.getElementById('m-resume').addEventListener('click', resumeFromMenu);
+  for (const b of document.querySelectorAll('.menu-grid button')) if (b.id !== 'm-resume') b.addEventListener('click', () => { closeSheet('menu'); menuPaused = false; });
   document.getElementById('btn-pause').addEventListener('click', () => {
     paused = !paused;
-    document.getElementById('btn-pause').classList.toggle('active', paused);
     setPauseLabel();
     updateRoundBar();
   });
@@ -2947,13 +3203,20 @@
   document.getElementById('btn-mode').addEventListener('click', () => openSheet('start'));
   document.getElementById('btn-settings').addEventListener('click', () => openSheet('settings'));
   document.getElementById('btn-help').addEventListener('click', () => openSheet('help'));
-  document.getElementById('btn-reset').addEventListener('click', reset);
-  document.getElementById('btn-play-again').addEventListener('click', reset);
+  document.getElementById('m-learn').addEventListener('click', () => startMission(0));
+  document.getElementById('btn-reset').addEventListener('click', () => { if (state.mission) startMission(state.mission.k); else reset(); });
+  document.getElementById('btn-play-again').addEventListener('click', () => {
+    const ov = document.getElementById('overlay');
+    if (ov.dataset.kind === 'mission') {
+      const k = state.mission ? state.mission.k : 0;
+      if (k + 1 < MISSIONS.length) startMission(k + 1); else { endMissions(); startGame(false); }
+    } else if (state.mission) startMission(state.mission.k); else reset();
+  });
+  document.getElementById('btn-ov-alt').addEventListener('click', () => { endMissions(); document.getElementById('overlay').classList.remove('open'); openSheet('start'); });
   document.getElementById('close-panel').addEventListener('click', () => {
     selectedNodeId = null;
     renderNodePanel();
   });
-
   document.getElementById('btn-exec').addEventListener('click', pressReady);
   document.getElementById('btn-replay').addEventListener('click', () => replay.active ? closeReplay() : openReplay());
   for (const [id, get, set] of [['len-first', () => firstRoundLen, v => { firstRoundLen = v; }], ['len-round', () => roundLen, v => { roundLen = v; }]]) {
@@ -2966,8 +3229,6 @@
       updateRoundBar();
     });
   }
-  document.getElementById('up-clear').addEventListener('click', () => clearOrders(selectedUnit()));
-  document.getElementById('sum-close').addEventListener('click', () => document.getElementById('summary').classList.remove('open'));
   document.getElementById('rp-start').addEventListener('click', () => { replay.pos = 0; updateReplayBar(); });
   document.getElementById('rp-back').addEventListener('click', () => stepReplay(-1));
   document.getElementById('rp-fwd').addEventListener('click', () => stepReplay(1));
@@ -2988,6 +3249,7 @@
   speedEl.addEventListener('input', () => setSpeed(parseFloat(speedEl.value)));
   setSpeed(gameSpeed);
 
+  // ---- keyboard: a short set; everything also has a button ----
   let shiftHeld = false;
   window.addEventListener('keyup', e => { if (e.key === 'Shift') shiftHeld = false; });
   window.addEventListener('keydown', e => {
@@ -2995,17 +3257,18 @@
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
     const sheet = document.querySelector('.sheet.open');
     if (sheet) {
-      if (e.code === 'Escape' || (sheet.id === 'help' && e.key === '?')) { e.preventDefault(); closeSheet(sheet.id); }
-      else if (sheet.id === 'start' && e.code === 'Enter') { e.preventDefault(); document.getElementById('st-go').click(); }
+      if (sheet.id === 'start' && e.code === 'Enter') { e.preventDefault(); document.getElementById('st-go').click(); }
+      else if (sheet.id === 'start') return;
+      else if (e.code === 'Escape' || (sheet.id === 'help' && e.key === '?')) { e.preventDefault(); if (sheet.id === 'menu') resumeFromMenu(); else closeSheet(sheet.id); }
+      return;
+    }
+    if (document.getElementById('overlay').classList.contains('open')) {
+      if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); document.getElementById('btn-play-again').click(); }
       return;
     }
     if (e.key === '?') { openSheet('help'); return; }
-    if (e.code === 'KeyO') { openSheet('settings'); return; }
-    if (e.code === 'KeyM') { settings.sound = !settings.sound; saveSettings(); syncSettingsUI(); addTextUI(settings.sound ? 'SOUND ON' : 'SOUND OFF'); return; }
     if (e.code === 'Minus' || e.code === 'NumpadSubtract') { setSpeed(gameSpeed - 0.1); return; }
     if (e.code === 'Equal' || e.code === 'NumpadAdd') { setSpeed(gameSpeed + 0.1); return; }
-
-    // Replay controls
     if (replay.active) {
       if (e.code === 'Escape' || e.code === 'KeyR') closeReplay();
       else if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); document.getElementById('rp-play').click(); }
@@ -3014,43 +3277,16 @@
       else if (e.code === 'Home') { replay.pos = 0; updateReplayBar(); }
       return;
     }
-
-    // Space / Enter: READY while planning; Space pauses while the round runs.
-    if (e.code === 'Enter' || e.code === 'NumpadEnter' || (e.code === 'Space' && (state.phase === 'plan' || state.phase === 'pick'))) {
+    if (e.code === 'Escape') { if (selectedNodeId) { selectedNodeId = null; renderNodePanel(); } else openMenu(); return; }
+    if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') {
       e.preventDefault();
-      if (state.phase !== 'run') pressReady();
+      if (state.phase === 'run') document.getElementById('btn-pause').click(); else pressReady();
       return;
     }
-    if (e.code === 'Space' || e.code === 'KeyP') {
-      e.preventDefault();
-      if (state.phase === 'run') document.getElementById('btn-pause').click();
-      return;
-    }
-    if (e.code === 'Escape') { selectedNodeId = null; renderNodePanel(); document.getElementById('summary').classList.remove('open'); return; }
+    if (e.code === 'KeyP') { if (state.phase === 'run') document.getElementById('btn-pause').click(); return; }
     if (e.code === 'KeyR') { openReplay(); return; }
-
-    // Inspect units: Tab cycles every hull, 1-3 your side, C your pilot
-    if (e.code === 'Tab') {
-      e.preventDefault();
-      const list = state.units.filter(u => u.status !== 'shattered' && (state.phase !== 'pick' || u.team === state.planTeam));
-      if (!list.length) return;
-      const k = list.findIndex(u => u.id === selectedUnitId);
-      const nx = list[(k + (e.shiftKey ? -1 : 1) + list.length) % list.length];
-      if (!pickHull(nx)) selectUnit(nx);
-      return;
-    }
-    const digit = /^Digit([1-3])$/.exec(e.code);
-    if (digit) {
-      const list = state.units.filter(u => u.team === state.planTeam);
-      const u = list[Number(digit[1]) - 1];
-      if (u && u.status !== 'shattered') { if (!pickHull(u)) selectUnit(u); }
-      return;
-    }
-    const pilot = pilotOf(state.planTeam);
-    if (e.code === 'KeyC') { if (pilot && pilot.status !== 'shattered') selectUnit(pilot); return; }
     if (e.code === 'KeyZ') { undoOrder(); return; }
-
-    // Orders always go to your pilot, whichever hull is being inspected.
+    const pilot = pilotOf(state.planTeam);
     if (!pilot || !canOrder(pilot)) return;
     const fine = e.shiftKey ? 1 : 5;
     if (e.code === 'ArrowLeft') { e.preventDefault(); nudgeLaunch(pilot, -fine, 0); }
@@ -3058,14 +3294,11 @@
     else if (e.code === 'ArrowUp') { e.preventDefault(); nudgeLaunch(pilot, 0, 0.05); }
     else if (e.code === 'ArrowDown') { e.preventDefault(); nudgeLaunch(pilot, 0, -0.05); }
     else if (e.code === 'KeyL') toggleLaunch(pilot);
-    else if (e.code === 'KeyG') orderGrapple(pilot, 'sling');
-    else if (e.code === 'KeyW') orderWeapon(pilot);
-    else if (e.code === 'KeyF') orderGrapple(pilot, 'reel');
+    else if (e.code === 'KeyG' || e.code === 'KeyF') cycleGrapple(pilot);
     else if (e.code === 'KeyQ') orderModule(pilot, 0);
     else if (e.code === 'KeyE') orderModule(pilot, 1);
+    else if (e.code === 'KeyW') { if (!simpleRules() && pilot.upgradePts > 0) openUpgradePicker(pilot); else orderWeapon(pilot); }
     else if (e.code === 'KeyX' || e.code === 'Backspace') clearOrders(pilot);
-    else return;
-    if (selectedUnitId !== pilot.id) selectUnit(pilot);
   });
 
   // ================= Phase 4: sheets (start, help, settings) =================
@@ -3077,14 +3310,25 @@
   function closeSheet(id) { document.getElementById(id).classList.remove('open'); }
   for (const b of document.querySelectorAll('.sheet-close')) b.addEventListener('click', () => closeSheet(b.closest('.sheet').id));
 
-  const startChoice = { mode: 'ai', cyan: 'Dart', amber: 'Dart' };
+  // ---- v8 start screen: one big PLAY, Learn to play, and the rest folded under "More options" ----
+  const RULES_DESC = {
+    simple: 'Simple: one ability per ship, no energy costs, swings let go toward the enemy gate, weapons are picked for you.',
+    advanced: 'Advanced: the full rule set. Flux energy pays for launches, tethers and two modules per ship; relays take modulators; timed swings; you choose weapons.'
+  };
   function syncStartUI() {
-    for (const b of document.getElementById('st-mode').children) b.classList.toggle('active', b.dataset.v === startChoice.mode);
-    for (const b of document.getElementById('st-map').children) b.classList.toggle('active', b.dataset.v === currentMap);
-    document.getElementById('st-map-desc').textContent = currentMap === 'random' ? 'One of the three new maps, chosen at random.' : MAPS[currentMap].desc;
+    const segs = [['st-mode', settings.mode], ['st-ship', settings.ship], ['st-ship2', settings.ship2], ['st-map', currentMap], ['st-rules', settings.rules]];
+    for (const [id, v] of segs) for (const b of document.getElementById(id).children) b.classList.toggle('active', b.dataset.v === v);
+    const two = settings.mode === '2p';
+    document.getElementById('st-ship2-row').hidden = !two;
+    document.getElementById('st-ship-lbl').textContent = two ? 'PLAYER 1 SHIP' : 'YOUR SHIP';
+    document.getElementById('st-ship-desc').textContent = SHIP_DESC[settings.ship] + (two ? ' ' + SHIP_DESC[settings.ship2].replace(/^\w+:/, 'P2 ' + settings.ship2 + ':') : '');
+    document.getElementById('st-map-desc').textContent = currentMap === 'random' ? 'One of the three newer maps, chosen at random.' : MAPS[currentMap].desc;
+    document.getElementById('st-rules-desc').textContent = RULES_DESC[settings.rules] || RULES_DESC.simple;
+    const mapName = currentMap === 'random' ? 'random map' : MAPS[currentMap].name.charAt(0) + MAPS[currentMap].name.slice(1).toLowerCase() + ' map';
+    document.getElementById('st-summary').textContent = `${two ? '2 players on this device' : 'Vs computer'} · ${mapName} · ${two ? 'P1 ' + settings.ship + ', P2 ' + settings.ship2 : 'you fly ' + settings.ship} · ${settings.rules === 'advanced' ? 'Advanced' : 'Simple'} rules`;
   }
-  for (const b of document.getElementById('st-mode').children) {
-    b.addEventListener('click', () => { startChoice.mode = b.dataset.v; syncStartUI(); });
+  for (const [id, key] of [['st-mode', 'mode'], ['st-ship', 'ship'], ['st-ship2', 'ship2'], ['st-rules', 'rules']]) {
+    for (const b of document.getElementById(id).children) b.addEventListener('click', () => { settings[key] = b.dataset.v; saveSettings(); syncStartUI(); });
   }
   for (const b of document.getElementById('st-map').children) {
     b.addEventListener('click', () => {
@@ -3094,14 +3338,28 @@
     });
   }
   function startGame(tutorial) {
-    vsAI = startChoice.mode === 'ai';
+    if (tutorial) { startMission(0); return; }
+    endMissions();
+    vsAI = settings.mode !== '2p';
+    matchRules = settings.rules === 'advanced' ? 'advanced' : 'simple';
     closeSheet('start');
+    document.getElementById('overlay').classList.remove('open');
     reset();
-    if (tutorial) startTutorial(); else endTutorial();
     initAudio();
   }
   document.getElementById('st-go').addEventListener('click', () => startGame(false));
   document.getElementById('st-tutorial').addEventListener('click', () => startGame(true));
+
+  // Pilots come from the start screen (no pick step). Vs AI the computer's pilot is random.
+  function setupPilots() {
+    const idOf = (team, role) => (state.units.find(u => u.team === team && u.role === role) || state.units.find(u => u.team === team) || {}).id;
+    if (!state.mission) {
+      state.pilot.cyan = idOf(TEAM_CYAN, settings.ship);
+      const am = state.units.filter(x => x.team === TEAM_AMBER);
+      state.pilot.amber = vsAI ? am[Math.floor(Math.random() * am.length)].id : idOf(TEAM_AMBER, settings.ship2);
+    }
+    beginPlanning();
+  }
 
   // Settings: applied live and remembered on this device
   const PALETTES = {
@@ -3114,7 +3372,6 @@
     document.documentElement.style.setProperty('--cyan', pal.cyan);
     document.documentElement.style.setProperty('--amber', pal.amber);
     document.documentElement.classList.toggle('large-text', !!settings.largeText);
-    document.getElementById('hint').style.display = settings.hint ? '' : 'none';
     if (!settings.slowmo) slowMul = 1;
   }
   function syncSettingsUI() {
@@ -3186,38 +3443,168 @@
   }
   function hideTip() { tipEl.style.display = 'none'; }
 
-  // ================= Phase 4: tutorial round =================
-  const TUTORIAL = [
-    { text: '<b>Tap one of your cyan hulls</b> (or press 1-3) to choose the one you will pilot, then press <b>CONFIRM</b>. Once confirmed, only you control it; the computer flies the other two.', done: () => state.phase === 'plan' },
-    { text: 'You pilot the hull with the chevron. <b>Drag from it</b> to set its launch: direction, and power by how far you drag. The dashed line shows its next 3 s of movement, bending inside the purple gravity wells around planets.', done: () => { const p = pilotOf(TEAM_CYAN); return p && p.plan.launch; } },
-    { text: 'Fine-tune with the <b>arrow keys</b> or the ↺ ↻ − + buttons in the order list. Then queue a module (<b>Q</b>/<b>E</b> or tap it), or a rope tether swing (<b>G</b>, tap again for 1-3 s). <b>Z</b> undoes. Completing tasks (capture a relay, freeze or shatter an enemy, a tether swing) earns upgrades: torpedoes and mines, fired with <b>W</b>.', done: () => { const p = pilotOf(TEAM_CYAN); return p && (p.plan.grapple || p.plan.mods.some(m => m !== null)); } },
-    { text: 'Your two wingmates are flown by the computer; their faint paths are their orders. Press <b>READY</b> (Enter or Space) to start the round.', done: () => state.phase === 'run' },
-    { text: 'Every order fires at the start of the round. From now on only collisions, tethers and planet gravity change any hull\'s velocity. Watch the round play out.', done: () => state.phase === 'plan' && state.round > 1 },
-    { text: 'Planning again. The summary shows what happened. Press <b>REPLAY</b> (R) to rewatch the round at any speed or frame by frame. Press <b>?</b> any time for every key. Good luck.', done: () => false, last: true }
-  ];
-  const tut = { on: false, step: 0 };
-  function startTutorial() { tut.on = true; tut.step = 0; renderCoach(); }
-  function endTutorial() {
-    tut.on = false;
-    document.getElementById('coach').classList.remove('open');
-    if (!settings.tutorialSeen) { settings.tutorialSeen = true; saveSettings(); }
+  // ================= v8: coach bubbles (one short tip at a time, next to where you act) =================
+  const coachEl = document.getElementById('coach');
+  const coachTextEl = document.getElementById('coach-text');
+  function coachDone(k) { if (!settings.coach[k]) { settings.coach[k] = 1; saveSettings(); } }
+  function worldToScreen(x, y) {
+    const t = getTransform();
+    const dx = x - WORLD_W / 2, dy = y - WORLD_H / 2;
+    return t.rot ? { x: t.cx - dy * t.scale, y: t.cy + dx * t.scale } : { x: t.cx + dx * t.scale, y: t.cy + dy * t.scale };
   }
-  function renderCoach() {
-    const st = TUTORIAL[tut.step];
-    document.getElementById('coach-text').innerHTML = `<b>${tut.step + 1}/${TUTORIAL.length}</b> · ` + st.text;
-    document.getElementById('coach-next').textContent = st.last ? 'FINISH ✓' : 'NEXT ▶';
-    document.getElementById('coach').classList.add('open');
+  function pickCoach() {
+    if (!state || replay.active || state.winner || document.querySelector('.sheet.open') || document.getElementById('overlay').classList.contains('open')) return null;
+    const m = state.mission;
+    if (!settings.tips && !m) return null;
+    const c = settings.coach;
+    const p = pilotOf(state.planTeam);
+    if (state.phase === 'plan' && p && canOrder(p) && !dragUnit) {
+      if (!p.plan.launch && (m || !c.aim) && !(m && m.k === 2 && Math.hypot(p.vx, p.vy) > 5))
+        return { k: 'aim', text: 'Pull back from your ship and let go to aim. A longer pull goes faster.', at: p };
+      if (pilotChip && !p.plan.grapple && (m ? m.k === 1 : !c.chip))
+        return { k: 'chip', text: 'Tap the ring to SWING around it. Tap again for DOCK.', at: pilotChip.a };
+      if (p.weapon && p.weapon.charges > 0 && !p.plan.weapon && !c.fire)
+        return { k: 'fire', text: `You earned a ${UPGRADES[p.weapon.type].name}. Tap ${UPGRADES[p.weapon.type].short} to use it this round.`, el: 'd-fire' };
+      const ab = p.modules[0];
+      if (ab && p.plan.mods[0] === null && !(p.moduleCd[ab] > 0) && (m ? m.k === 2 && !m.done.ability : state.round >= 2 && !c.ability))
+        return { k: 'ability', text: `Tap ${abilityName(ab)} to use your ability this round. ${(ABILITY_UI[ab] || {}).desc || ''}`, el: 'd-ab0' };
+      if (p.plan.launch && (m || !c.go)) return { k: 'go', text: 'Press GO to play the round.', el: 'btn-exec' };
+    }
+    if (state.phase === 'run' && !c.watch && !m && state.round === 1)
+      return { k: 'watch', text: 'Both sides move at once. Ships shoot nearby enemies by themselves. You plan again when the round ends.', top: true };
+    return null;
   }
-  function tutorialCheck() {
-    if (!tut.on) return;
-    const st = TUTORIAL[tut.step];
-    if (st.done()) { tut.step++; renderCoach(); }
+  let coachK = '';
+  function coachUpdate() {
+    const tip = pickCoach();
+    if (!tip) { if (coachK) { coachEl.classList.remove('open'); coachK = ''; } return; }
+    if (coachK !== tip.k) { coachTextEl.textContent = tip.text; coachK = tip.k; coachEl.classList.add('open'); }
+    const wrap = document.getElementById('stage-wrap').getBoundingClientRect();
+    const bw = coachEl.offsetWidth, bh = coachEl.offsetHeight;
+    let x, y;
+    if (tip.at) {
+      const s = worldToScreen(tip.at.x, tip.at.y);
+      x = s.x - bw / 2;
+      y = s.y - bh - 34;
+      if (y < 6) y = s.y + 34;
+    } else if (tip.el) {
+      const r = document.getElementById(tip.el).getBoundingClientRect();
+      x = r.left + r.width / 2 - wrap.left - bw / 2;
+      y = wrap.height - bh - 10;
+    } else { x = (wrap.width - bw) / 2; y = 10; }
+    x = clamp(x, 6, Math.max(6, wrap.width - bw - 6));
+    y = clamp(y, 6, Math.max(6, wrap.height - bh - 6));
+    coachEl.style.left = Math.round(x) + 'px';
+    coachEl.style.top = Math.round(y) + 'px';
   }
-  document.getElementById('coach-next').addEventListener('click', () => {
-    if (TUTORIAL[tut.step].last) { endTutorial(); return; }
-    tut.step++; renderCoach();
+  document.getElementById('coach-x').addEventListener('click', () => {
+    if (state && state.mission) { coachDone(coachK); return; }
+    settings.tips = false; saveSettings(); syncSettingsUI();
   });
-  document.getElementById('coach-skip').addEventListener('click', endTutorial);
+  document.getElementById('tips-reset').addEventListener('click', e => {
+    e.preventDefault();
+    settings.coach = {}; settings.tips = true; saveSettings(); syncSettingsUI();
+  });
+
+  // ================= v8: Learn to play (three short missions that cannot be failed) =================
+  // Classic map coordinates. Each mission keeps only your ship; rounds repeat until the goal is met.
+  const MISSIONS = [
+    { title: 'MISSION 1 · AIM AND GO', role: 'Aegis', at: [140, 310], marker: [330, 470, 38],
+      text: 'Pull back from your ship and let go to aim at the green circle. A longer pull goes faster. Then press GO. Missed? Just aim again.',
+      checks: [['reach', 'Reach the green circle']] },
+    { title: 'MISSION 2 · SWING', role: 'Dart', at: [330, 300], marker: null,
+      text: 'Aim so your path passes the station next to you (the small octagon). A ring appears on it: tap it so it says SWING, then press GO. Your ship swings around it and flies off toward the enemy gate.',
+      checks: [['swing', 'Swing around a planet or station']] },
+    { title: 'MISSION 3 · CAPTURE A RELAY', role: 'Aegis', at: [140, 310], marker: null,
+      text: 'Relays are the big rings. Drift slowly through one to capture it: a short pull means low power, so you stay inside longer. Also tap SHIELD once to try your ability.',
+      checks: [['capture', 'Capture the nearest relay'], ['ability', 'Use your SHIELD ability']] }
+  ];
+  let pendingMission = null;
+  function startMission(k) {
+    pendingMission = k;
+    vsAI = true;
+    matchRules = 'simple';
+    closeSheet('start'); closeSheet('menu');
+    document.getElementById('overlay').classList.remove('open');
+    reset();
+    initAudio();
+  }
+  function endMissions() {
+    pendingMission = null;
+    document.getElementById('mission').classList.remove('open');
+  }
+  function applyMission(k) {
+    const M = MISSIONS[k];
+    const u = state.units.find(x => x.team === TEAM_CYAN && x.role === M.role);
+    state.units = [u];
+    u.x = M.at[0]; u.y = M.at[1]; u.vx = 0; u.vy = 0; u.docked = false;
+    state.pilot = { cyan: u.id, amber: null };
+    state.mission = { k, done: {}, complete: false, marker: M.marker };
+    if (!settings.tutorialSeen) { settings.tutorialSeen = true; saveSettings(); }
+    document.getElementById('mi-title').textContent = M.title;
+    document.getElementById('mi-text').textContent = M.text;
+    renderMissionChecks();
+    document.getElementById('mission').classList.remove('min');
+    document.getElementById('mission').classList.add('open');
+  }
+  function renderMissionChecks() {
+    const m = state.mission; if (!m) return;
+    const box = document.getElementById('mi-checks');
+    box.textContent = '';
+    for (const [key, label] of MISSIONS[m.k].checks) {
+      const d = document.createElement('div');
+      d.className = m.done[key] ? 'ok' : '';
+      d.textContent = (m.done[key] ? '✓ ' : '○ ') + label;
+      box.appendChild(d);
+    }
+  }
+  function missionEvent(key) {
+    const m = state && state.mission;
+    if (!m || m.complete || m.done[key]) return;
+    if (!MISSIONS[m.k].checks.some(c => c[0] === key)) return;
+    m.done[key] = true;
+    sfx('capture');
+    renderMissionChecks();
+  }
+  function missionCheck() {
+    const m = state && state.mission;
+    if (!m || m.complete) return;
+    const u = state.units[0];
+    if (u && m.marker && dist(u.x, u.y, m.marker[0], m.marker[1]) <= m.marker[2] + u.r * 0.5) missionEvent('reach');
+    if (u && u.tether && u.tether.mode === 'sling') missionEvent('swing');
+    if (MISSIONS[m.k].checks.every(c => m.done[c[0]])) {
+      m.complete = true;
+      setTimeout(() => {
+        if (!state.mission || state.mission !== m) return;
+        const ov = document.getElementById('overlay');
+        document.getElementById('win-title').textContent = `MISSION ${m.k + 1} COMPLETE`;
+        document.getElementById('win-title').style.color = COLORS.green;
+        const last = m.k + 1 >= MISSIONS.length;
+        document.getElementById('win-reason').textContent = last
+          ? 'You know the basics: aim, swing, capture and use your ability. In a real match, get 2 ships into the enemy gate or freeze all 3 enemies.'
+          : 'Nicely done. Next: ' + MISSIONS[m.k + 1].title.split('· ')[1].toLowerCase() + '.';
+        document.getElementById('btn-play-again').textContent = last ? 'PLAY A MATCH ▶' : 'NEXT MISSION ▶';
+        document.getElementById('btn-ov-alt').textContent = 'MAIN MENU';
+        ov.dataset.kind = 'mission';
+        ov.classList.add('open');
+        sfx('end');
+      }, 900);
+    }
+  }
+  document.getElementById('mi-title').addEventListener('click', () => document.getElementById('mission').classList.toggle('min'));
+  document.getElementById('mi-quit').addEventListener('click', () => { endMissions(); openSheet('start'); });
+  function drawMissionMarker() {
+    const m = state.mission;
+    if (!m || !m.marker) return;
+    const [x, y, r] = m.marker;
+    const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 300);
+    ctx.fillStyle = m.done.reach ? 'rgba(52,211,153,0.35)' : 'rgba(52,211,153,0.12)';
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = COLORS.green; ctx.lineWidth = 2 + pulse * 1.5;
+    ctx.stroke();
+    ctx.fillStyle = COLORS.green; ctx.font = fnt(true, 10); ctx.textAlign = 'center';
+    ctx.fillText('TARGET', x, y + 4);
+  }
 
   // ================= Phase 4: slow motion near hits and planets =================
   let slowMul = 1;
@@ -3237,7 +3624,10 @@
   }
 
   function reset() {
+    const savedMap = currentMap;
+    if (pendingMission !== null) currentMap = 'classic';
     state = makeInitialState();
+    currentMap = savedMap;
     selectedNodeId = null;
     selectedUnitId = null;
     paused = false;
@@ -3248,26 +3638,23 @@
     setPauseLabel();
     renderNodePanel();
     buildUnitPanel();
-    beginPick();
+    if (pendingMission !== null) applyMission(pendingMission);
+    setupPilots();
     updateHUD();
   }
 
   function setPauseLabel() {
     const b = document.getElementById('btn-pause');
-    b.querySelector('.btn-long').textContent = paused ? 'RESUME [SPACE]' : 'PAUSE [SPACE]';
-    b.querySelector('.btn-short').textContent = paused ? '▶' : '❚❚';
+    b.querySelector('.ic').textContent = paused ? '▶' : '❚❚';
+    b.querySelector('.t').textContent = paused ? 'RESUME' : 'PAUSE';
     b.setAttribute('aria-label', paused ? 'Resume' : 'Pause');
+    b.classList.toggle('active', paused);
   }
 
   // Auto-pause when the app is backgrounded (phone lock, tab switch)
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && !paused && state && !state.winner) document.getElementById('btn-pause').click();
     lastTs = 0;
-  });
-
-  // Hint can be dismissed on touch screens
-  document.getElementById('hint-close').addEventListener('click', () => {
-    document.getElementById('hint').style.display = 'none';
   });
 
   // Full screen (Android Chrome, desktop). iPhone Safari has no Fullscreen API for pages;
@@ -3318,20 +3705,23 @@
       update(state.phase === 'run' ? realDt * gameSpeed * slowMul : realDt);
       render();
     }
-    updateUnitPanel();
-    tutorialCheck();
+    updateDock();
+    updateRoundBar();
+    updateHUD();
+    missionCheck();
+    coachUpdate();
     requestAnimationFrame(loop);
   }
 
   window.__nv = { get state() { return state; }, get gameSpeed() { return gameSpeed; }, startGrapple, useModule, launchUnit, update, predictPath, selectUnit,
-    startRound, pressReady, confirmPick, pickHull, chooseUpgrade, orderWeapon, fireWeapon, completeTask, orderGrapple, orderModule, setSpeed, render, setLaunch, nudgeLaunch, undoOrder, openReplay, closeReplay,
+    startRound, pressReady, confirmPick, pickHull, cycleGrapple, startMission, predictPlan, get pilotChip() { return pilotChip; }, coachUpdate, worldToScreen, chooseUpgrade, orderWeapon, fireWeapon, completeTask, orderGrapple, orderModule, setSpeed, render, setLaunch, nudgeLaunch, undoOrder, openReplay, closeReplay,
     stepReplay, replay, settings, MAPS, setMap: m => { currentMap = m; }, setSimAllAI: v => { simAllAI = v; }, get activeMap() { return activeMap; }, aiPlanTeam, applySettings, startGame, pilotOf, canOrder, dangerNow };
 
   applySettings();
   syncSettingsUI();
   syncStartUI();
   reset();
-  if (!settings.tutorialSeen) document.getElementById('st-tutorial').classList.add('primary');
+  if (!settings.tutorialSeen) { document.getElementById('st-tutorial').classList.add('primary'); document.getElementById('st-go').classList.remove('primary'); }
   requestAnimationFrame(loop);
 })();
 </script>

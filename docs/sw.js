@@ -1,6 +1,6 @@
 // NULL VECTOR service worker: cache-first app shell so the game runs offline.
 // Bump VERSION on every deploy so players get the new build.
-const VERSION = 'nv-playtest-v7-maps';
+const VERSION = 'nv-playtest-v8-friendly';
 const ASSETS = [
   './',
   './index.html',
