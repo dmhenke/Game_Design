@@ -272,7 +272,7 @@
   <header>
     <div class="brand">
       <h1>NULL VECTOR</h1>
-      <span class="badge">PHASE 4 · PILOT + QOL</span>
+      <span class="badge">PHASE 5 · UPGRADES / TETHERS</span>
     </div>
     <div class="hud-stats">
       <div class="stat">FLUX <strong id="flux-val" class="cyan">40</strong></div>
@@ -351,10 +351,8 @@
     <div id="start" class="sheet open">
       <div class="sheet-box">
         <h2>NULL VECTOR</h2>
-        <p class="sub">Inertial tactics in zero gravity. You pilot one hull; the computer flies your two wingmates.</p>
+        <p class="sub">Inertial tactics in zero gravity. Each player picks one hull on the map and confirms it; the computer flies the other two hulls on each side.</p>
         <div class="row"><span class="lbl">MODE</span><div class="seg" id="st-mode"><button data-v="ai" class="active">VS AI</button><button data-v="2p">HOTSEAT 2P</button></div></div>
-        <div class="row"><span class="lbl cyan">CYAN PILOT</span><div class="seg" id="st-cyan"><button data-v="Dart" class="active">DART</button><button data-v="Aegis">AEGIS</button><button data-v="Vector">VECTOR</button></div></div>
-        <div class="row" id="st-amber-row" hidden><span class="lbl amber">AMBER PILOT</span><div class="seg" id="st-amber"><button data-v="Dart" class="active">DART</button><button data-v="Aegis">AEGIS</button><button data-v="Vector">VECTOR</button></div></div>
         <p class="hulls"><strong>Dart</strong> fast, Micro-Warp + Tow. <strong>Aegis</strong> slow and tough, Barrier + Repulsor, captures relays faster. <strong>Vector</strong> long range, Barrier + Micro-Warp.</p>
         <div class="btns"><button id="st-tutorial">TUTORIAL ROUND</button><button id="st-go" class="primary">START ▶</button></div>
       </div>
@@ -364,12 +362,14 @@
       <div class="sheet-box">
         <h2>KEYS</h2>
         <table class="keys">
-          <tr><td>Space / Enter</td><td>READY (planning) · pause (running) · play/pause (replay)</td></tr>
+          <tr><td>Space / Enter</td><td>CONFIRM hull (game start) · READY (planning) · pause (running) · play/pause (replay)</td></tr>
           <tr><td>Drag from your hull</td><td>Set launch: direction, and power by drag length</td></tr>
           <tr><td>L</td><td>Add / remove a launch (aims at the enemy gate)</td></tr>
           <tr><td>← →</td><td>Turn launch 5° (Shift: 1°)</td></tr>
           <tr><td>↑ ↓</td><td>Launch power ±5%</td></tr>
-          <tr><td>G / F</td><td>Queue auto-slingshot / auto-dock</td></tr>
+          <tr><td>G</td><td>Rope tether swing at the next anchor: 1 s → 2 s → 3 s → off</td></tr>
+          <tr><td>F</td><td>Queue auto-dock</td></tr>
+          <tr><td>W</td><td>Fire your upgrade weapon (torpedo or mine) at round start</td></tr>
           <tr><td>Q / E</td><td>Queue module 1 / 2</td></tr>
           <tr><td>Z</td><td>Undo last order</td></tr>
           <tr><td>X / Backspace</td><td>Clear all your orders</td></tr>
@@ -484,6 +484,19 @@
   function saveSettings() { try { localStorage.setItem('nv-settings', JSON.stringify(settings)); } catch (err) { /* ignore */ } }
   function fnt(bold, px) { return (bold ? 'bold ' : '') + Math.round(px * (settings.largeText ? 1.35 : 1)) + 'px monospace'; }
   const SNAP = Math.PI / 12;            // 15 degrees
+  const PREVIEW_TIME = 3;               // owner: path previews project 3 s of movement
+  const TETHER_TIMES = [1, 2, 3];       // GUESS: rope tether durations offered (seconds of swing before release)
+  // ---- Phase 5: upgrades earned by completing tasks. All numbers are GUESSES for playtest tuning. ----
+  const UPGRADES = {
+    torpedo: { name: 'Slow Torpedo', short: 'TORPEDO', charges: 2, desc: 'Slow, gently homing torpedo; heavy freeze on impact. Bent by planets.' },
+    cryo:    { name: 'Cryo Mine',    short: 'CRYO MINE', charges: 2, desc: 'Dropped where the hull starts the round. Bursts when an enemy comes near: freeze damage to every enemy in 80 px.' },
+    stasis:  { name: 'Stasis Mine',  short: 'STASIS MINE', charges: 2, desc: 'Bursts near an enemy: every enemy hull in 80 px loses 85% of its velocity.' },
+    shield:  { name: 'Shield Mine',  short: 'SHIELD MINE', charges: 2, desc: 'Deploys at once: a 6 s bubble (80 px) where your hulls take 60% less damage.' },
+    gravity: { name: 'Gravity Mine', short: 'GRAV MINE', charges: 2, desc: 'Bursts near an enemy into a 6 s artificial gravity well that bends every hull and shot.' }
+  };
+  const TASKS = { capture: 'RELAY CAPTURED', freeze: 'ENEMY FROZEN', sling: 'TETHER SWING', shatter: 'ENEMY SHATTERED' };
+  const MINE_TRIGGER = 45, MINE_AOE = 80, MINE_ARM = 0.6;
+  const TORP_SPEED = 120, TORP_TURN = 1.4, TORP_LIFE = 6;
   const MIN_POW = 0.2;                  // GUESS: weakest launch is 20% of hull speed
   const POW_DRAG = 150;                 // drag length (world px) for a full-power launch
   try {
@@ -574,6 +587,9 @@
       stats: null,
       fluxMark: { cyan: 40, amber: 40 },
       lastSummary: null,
+      pickId: null,      // hull highlighted during the pick phase
+      mines: [],
+      fields: [],        // temporary shield bubbles and gravity wells
       ready: { cyan: false, amber: false },
       round: 1,
       roundT: 0,
@@ -591,18 +607,19 @@
       docked: false, thawTimer: 0,
       modules: LOADOUTS[role].slice(), moduleCd: {},
       tether: null, tow: null, lastPing: -1,
-      plan: emptyPlan()
+      plan: emptyPlan(),
+      upgradePts: 0, weapon: null       // weapon: { type, charges }
     };
   }
 
   // Orders for one round: launch target (world point), auto-grapple mode, module fire times (null = not queued)
   function emptyPlan() {
-    return { launch: null, grapple: null, mods: [null, null] };
+    return { launch: null, grapple: null, tetherDur: 0, mods: [null, null], weapon: false };
   }
 
   function planCount(u) {
     const p = u.plan;
-    return (p.launch ? 1 : 0) + (p.grapple ? 1 : 0) + p.mods.filter(m => m !== null).length;
+    return (p.launch ? 1 : 0) + (p.grapple ? 1 : 0) + (p.weapon ? 1 : 0) + p.mods.filter(m => m !== null).length;
   }
 
   function planCost(u) {
@@ -618,6 +635,7 @@
   function wells() {
     const out = [];
     for (const a of state.anchors) if (a.type === 'planet') out.push({ x: a.x, y: a.y, ...PLANET_WELL });
+    for (const f of state.fields || []) if (f.kind === 'gravity') out.push({ x: f.x, y: f.y, gm: 6e5, R: 150, soft: 50 });
     return out;
   }
 
@@ -691,6 +709,9 @@
         if (n.mod === 'suppress') dmgInMult *= Math.max(0.5, 1 - 0.25 * boost);
         if (n.mod === 'shroud' && n.owner !== team) shroudedForEnemy = true;
       }
+    }
+    for (const f of state.fields || []) {
+      if (f.kind === 'shield' && f.team === team && dist(x, y, f.x, f.y) <= f.R) dmgInMult *= 0.4;
     }
     return { speedMult, dmgOutMult, dmgInMult, shroudedForEnemy };
   }
@@ -900,9 +921,9 @@
     const cross = rx * u.vy - ry * u.vx;
     u.tether = {
       anchorId: a.id, mode: 'sling', radius, angle: Math.atan2(ry, rx),
-      dir: cross >= 0 ? 1 : -1, speed: sp, swept: 0
+      dir: cross >= 0 ? 1 : -1, speed: sp, swept: 0, time: 0, dur: u.plan.tetherDur || 1
     };
-    addText(u.x, u.y - u.r - 8, 'SLINGSHOT', COLORS[u.team]);
+    addText(u.x, u.y - u.r - 8, 'TETHER', COLORS[u.team]);
     return true;
   }
 
@@ -933,19 +954,20 @@
       }
       return;
     }
+    // Rope tether: the hull swings around the anchor at constant speed until the rope's time runs out.
     let dAng = t.dir * t.speed * speedMult / t.radius * dt;
-    let done = false;
-    if (t.swept + Math.abs(dAng) >= SLING_MAX_SWEEP) {
-      dAng = t.dir * (SLING_MAX_SWEEP - t.swept);
-      done = true;
-    }
+    t.time += dt;
+    const done = t.time >= t.dur;
     t.angle += dAng;
     t.swept += Math.abs(dAng);
     u.x = a.x + Math.cos(t.angle) * t.radius;
     u.y = a.y + Math.sin(t.angle) * t.radius;
     u.vx = -Math.sin(t.angle) * t.dir * t.speed;
     u.vy = Math.cos(t.angle) * t.dir * t.speed;
-    if (done) releaseTether(u);
+    if (done) {
+      releaseTether(u);
+      if (t.swept >= Math.PI / 4) completeTask(u, 'sling');
+    }
   }
 
   // ================= Phase 2: tactical modules =================
@@ -1084,10 +1106,14 @@
 
   // ================= Phase 3: round orders =================
   // Auto-grapple fires only at an anchor the hull is closing on, so it never latches the anchor it just left.
-  function approachingAnchor(u) {
+  // A tether also latches when the hull moves across the anchor (not only toward it), but never straight away from it.
+  function approachingAnchor(u, mode) {
     const a = grappleCandidate(u);
     if (!a) return null;
-    return ((a.x - u.x) * u.vx + (a.y - u.y) * u.vy) > 0 ? a : null;
+    const dx = a.x - u.x, dy = a.y - u.y;
+    const dot = dx * u.vx + dy * u.vy;
+    if (mode === 'sling') return dot > -0.3 * Math.hypot(dx, dy) * Math.hypot(u.vx, u.vy) ? a : null;
+    return dot > 0 ? a : null;
   }
 
   function nextRoundLen() {
@@ -1114,6 +1140,39 @@
     }
   }
 
+  // Hull pick: each human player taps a hull of their side and confirms it; from then on only they control it.
+  function beginPick() {
+    state.phase = 'pick';
+    state.planTeam = TEAM_CYAN;
+    state.pickId = null;
+    selectUnit(null);
+    updateRoundBar();
+  }
+  function pickHull(u) {
+    if (state.phase !== 'pick' || !u || u.team !== state.planTeam || u.status === 'shattered') return false;
+    state.pickId = u.id;
+    selectUnit(u);
+    updateRoundBar();
+    return true;
+  }
+  function confirmPick() {
+    if (state.phase !== 'pick' || !state.pickId) return false;
+    state.pilot[state.planTeam] = state.pickId;
+    const u = state.units.find(x => x.id === state.pickId);
+    addText(u.x, u.y - u.r - 16, 'PILOT LOCKED', COLORS[u.team]);
+    sfx('ready');
+    if (!vsAI && state.planTeam === TEAM_CYAN) {
+      state.planTeam = TEAM_AMBER;
+      state.pickId = null;
+      selectUnit(null);
+      updateRoundBar();
+      return true;
+    }
+    if (vsAI) state.pilot.amber = state.units.filter(x => x.team === TEAM_AMBER)[Math.floor(Math.random() * 3)].id;
+    beginPlanning();
+    return true;
+  }
+
   function beginPlanning() {
     ensurePilots();
     state.phase = 'plan';
@@ -1130,6 +1189,7 @@
 
   // READY: vs AI the AI commits at once; hotseat hands planning to amber, and the round starts when both are ready.
   function pressReady() {
+    if (state.phase === 'pick') { confirmPick(); return; }
     if (state.phase !== 'plan' || state.winner || replay.active) return;
     state.ready[state.planTeam] = true;
     sfx('ready');
@@ -1150,7 +1210,7 @@
   }
 
   function newStats() {
-    const z = () => ({ hits: 0, freezes: 0, shatters: 0, captures: 0, launches: 0, income: 0 });
+    const z = () => ({ hits: 0, freezes: 0, shatters: 0, captures: 0, launches: 0, income: 0, tasks: 0 });
     return { cyan: z(), amber: z() };
   }
 
@@ -1208,7 +1268,9 @@
       t: state.roundT,
       units: state.units.map(u => ({ x: u.x, y: u.y, vx: u.vx, vy: u.vy, status: u.status, integrity: u.integrity, freeze: u.freeze,
         tether: u.tether ? { anchorId: u.tether.anchorId, mode: u.tether.mode } : null, tow: u.tow ? { targetId: u.tow.targetId } : null })),
-      projectiles: state.projectiles.map(p => ({ x: p.x, y: p.y, team: p.team })),
+      projectiles: state.projectiles.map(p => ({ x: p.x, y: p.y, vx: p.vx, vy: p.vy, team: p.team, kind: p.kind })),
+      mines: state.mines.map(m => Object.assign({}, m)),
+      fields: state.fields.map(f => Object.assign({}, f)),
       barriers: state.barriers.map(b => Object.assign({}, b)),
       rings: state.rings.map(r => Object.assign({}, r)),
       relays: state.relays.map(n => ({ owner: n.owner, capture: n.capture, mod: n.mod })),
@@ -1224,7 +1286,8 @@
       phase: 'replay',
       units: state.units.map((u, k) => Object.assign({}, u, f.units[k], { plan: emptyPlan() })),
       relays: state.relays.map((n, k) => Object.assign({}, n, f.relays[k])),
-      projectiles: f.projectiles, barriers: f.barriers, rings: f.rings, texts: f.texts, particles: []
+      projectiles: f.projectiles, barriers: f.barriers, rings: f.rings, texts: f.texts, particles: [],
+      mines: f.mines || [], fields: f.fields || []
     });
     return { view, f };
   }
@@ -1260,7 +1323,7 @@
   function showSummary() {
     const sm = state.lastSummary;
     if (!sm) return;
-    const rows = [['', 'CYAN', 'AMBER'], ['Hits', 'hits'], ['Freezes', 'freezes'], ['Shatters', 'shatters'], ['Relay captures', 'captures'], ['Launches', 'launches'], ['Flux spent', 'flux']];
+    const rows = [['', 'CYAN', 'AMBER'], ['Hits', 'hits'], ['Freezes', 'freezes'], ['Shatters', 'shatters'], ['Relay captures', 'captures'], ['Tasks → upgrades', 'tasks'], ['Launches', 'launches'], ['Flux spent', 'flux']];
     const tb = document.getElementById('sum-table');
     tb.textContent = '';
     rows.forEach((r, k) => {
@@ -1284,7 +1347,7 @@
       if (u.status !== 'nominal') continue;
       const p = u.plan;
       if (p.grapple && !u.tether) {
-        const a = approachingAnchor(u);
+        const a = approachingAnchor(u, p.grapple);
         const sp = Math.hypot(u.vx, u.vy);
         if (a && (p.grapple === 'reel' || sp >= 20)) {
           if (startGrapple(u, p.grapple)) p.grapple = null;
@@ -1295,6 +1358,7 @@
         // Modules fire at round start; a blocked one (cooldown, no target, no drift) retries until the round ends.
         if (useModule(u, i)) p.mods[i] = null;
       }
+      if (p.weapon) { p.weapon = false; fireWeapon(u); }
     }
   }
 
@@ -1331,7 +1395,8 @@
         au.plan.launch = { ang: Math.atan2(dest.y - au.y, dest.x - au.x), pow: 0.7 + Math.random() * 0.3 };
         budget -= cost;
       }
-      if (sp > 40 && Math.random() < 0.3 && budget >= TETHER_COST) { au.plan.grapple = 'sling'; budget -= TETHER_COST; }
+      if (sp > 40 && Math.random() < 0.3 && budget >= TETHER_COST) { au.plan.grapple = 'sling'; au.plan.tetherDur = TETHER_TIMES[Math.floor(Math.random() * 2)]; budget -= TETHER_COST; }
+      aiUpgrades(au);
       const ne = nearestEnemy(au);
       const towardGate = au.plan.launch ? Math.cos(au.plan.launch.ang) * (eg.x - au.x) > 0 : au.vx * (eg.x - au.x) > 20 * Math.abs(eg.x - au.x) / 500;
       for (let i = 0; i < au.modules.length; i++) {
@@ -1345,6 +1410,138 @@
         if (want) { au.plan.mods[i] = 0; budget -= MODULES[key].cost; }
       }
     }
+  }
+
+  // ================= Phase 5: tasks, upgrades, torpedoes, mines =================
+  function completeTask(u, key) {
+    if (!u || u.status === 'shattered') return;
+    u.upgradePts++;
+    addText(u.x, u.y - u.r - 22, TASKS[key] + ' · UPGRADE!', COLORS.green);
+    if (state.stats) state.stats[u.team].tasks++;
+    if (isHumanPilot(u)) { sfx('capture'); buzz(40); }
+  }
+
+  function chooseUpgrade(u, type) {
+    if (!canOrder(u) || u.upgradePts <= 0 || !UPGRADES[type]) return false;
+    pushHistory(u);
+    u.upgradePts--;
+    if (u.weapon && u.weapon.type === type) u.weapon.charges += UPGRADES[type].charges;
+    else u.weapon = { type, charges: UPGRADES[type].charges };
+    changed();
+    return true;
+  }
+
+  function orderWeapon(u) {
+    if (!canOrder(u) || !u.weapon || u.weapon.charges <= 0) return false;
+    pushHistory(u);
+    u.plan.weapon = !u.plan.weapon;
+    changed();
+    return true;
+  }
+
+  function fireWeapon(u) {
+    const w = u.weapon;
+    if (!w || w.charges <= 0 || u.status !== 'nominal') return false;
+    w.charges--;
+    if (w.type === 'torpedo') {
+      const ne = nearestEnemy(u);
+      const ang = ne ? Math.atan2(ne.unit.y - u.y, ne.unit.x - u.x) : Math.atan2(enemyGate(u.team).y - u.y, enemyGate(u.team).x - u.x);
+      state.projectiles.push({
+        kind: 'torp', x: u.x + Math.cos(ang) * (u.r + 6), y: u.y + Math.sin(ang) * (u.r + 6),
+        vx: Math.cos(ang) * TORP_SPEED + u.vx * 0.3, vy: Math.sin(ang) * TORP_SPEED + u.vy * 0.3,
+        team: u.team, owner: u.id, power: 38, life: TORP_LIFE
+      });
+      addText(u.x, u.y - u.r - 8, 'TORPEDO', COLORS[u.team]);
+    } else if (w.type === 'shield') {
+      state.fields.push({ kind: 'shield', team: u.team, x: u.x, y: u.y, R: MINE_AOE, life: 6, maxLife: 6 });
+      addText(u.x, u.y - u.r - 8, 'SHIELD', COLORS[u.team]);
+    } else {
+      state.mines.push({ type: w.type, team: u.team, owner: u.id, x: u.x, y: u.y, arm: MINE_ARM, life: 30 });
+      addText(u.x, u.y - u.r - 8, UPGRADES[w.type].short + ' DROPPED', COLORS[u.team]);
+    }
+    if (w.charges <= 0) u.weapon = null;
+    return true;
+  }
+
+  function stepMines(dt) {
+    for (let i = state.mines.length - 1; i >= 0; i--) {
+      const m = state.mines[i];
+      m.arm -= dt; m.life -= dt;
+      if (m.life <= 0) { state.mines.splice(i, 1); continue; }
+      if (m.arm > 0) continue;
+      const near = state.units.some(u => u.team !== m.team && u.status !== 'shattered' && dist(u.x, u.y, m.x, m.y) <= MINE_TRIGGER + u.r);
+      if (!near) continue;
+      state.mines.splice(i, 1);
+      const col = m.type === 'cryo' ? COLORS.frozen : m.type === 'stasis' ? '#A78BFA' : '#C084FC';
+      state.rings.push({ x: m.x, y: m.y, r: 0, maxR: MINE_AOE, life: 0.5, maxLife: 0.5, color: col });
+      spawnBurst(m.x, m.y, col, 16, 90);
+      sfx('freeze');
+      const owner = state.units.find(u => u.id === m.owner);
+      if (m.type === 'gravity') {
+        state.fields.push({ kind: 'gravity', team: m.team, x: m.x, y: m.y, R: 150, life: 6, maxLife: 6 });
+        addText(m.x, m.y - 12, 'GRAVITY WELL', col);
+        continue;
+      }
+      for (const u of state.units) {
+        if (u.team === m.team || u.status === 'shattered' || dist(u.x, u.y, m.x, m.y) > MINE_AOE + u.r) continue;
+        if (m.type === 'cryo') applyHit(u, 42, m.team, owner);
+        else if (m.type === 'stasis') { u.vx *= 0.15; u.vy *= 0.15; u.tether = null; addText(u.x, u.y - u.r - 6, 'STASIS', col); }
+      }
+    }
+    for (let i = state.fields.length - 1; i >= 0; i--) {
+      state.fields[i].life -= dt;
+      if (state.fields[i].life <= 0) state.fields.splice(i, 1);
+    }
+  }
+
+  // Shared damage path for shots, torpedoes and cryo mines. `power` is before the target's local modifiers.
+  function applyHit(u, power, team, owner) {
+    const mod = getLocalModifiers(u.x, u.y, u.team);
+    const effective = power * mod.dmgInMult;
+    state.stats[team].hits++;
+    const mine = isHumanPilot(u);
+    if (u.status === 'nominal') {
+      u.freeze += effective * 1.45;
+      u.integrity -= effective * 0.25;
+      addText(u.x + (Math.random() - 0.5) * 10, u.y - u.r - 4, '+' + Math.round(effective * 1.45) + '❄', COLORS.frozen);
+      if (u.freeze >= u.maxFreeze) {
+        u.status = 'frozen';
+        u.thawTimer = 0;
+        spawnBurst(u.x, u.y, COLORS.frozen, 12, 65);
+        state.stats[team].freezes++;
+        addText(u.x, u.y - u.r - 14, 'FROZEN', COLORS.frozen);
+        sfx('freeze'); if (mine) buzz(90);
+        if (owner) completeTask(owner, 'freeze');
+      } else { sfx('hit'); if (mine) buzz(25); }
+    } else if (u.status === 'frozen') {
+      u.integrity -= effective * 1.25;
+      u.thawTimer = 0;
+      spawnBurst(u.x, u.y, COLORS.frozen, 5, 45);
+      addText(u.x + (Math.random() - 0.5) * 10, u.y - u.r - 4, '-' + Math.round(effective * 1.25), '#F87171');
+      sfx('hit'); if (mine) buzz(25);
+    }
+    if (u.integrity <= 0 && u.status !== 'shattered') {
+      u.status = 'shattered';
+      u.integrity = 0;
+      spawnBurst(u.x, u.y, COLORS[u.team], 22, 110);
+      state.stats[team].shatters++;
+      sfx('shatter'); if (mine) buzz([60, 40, 120]);
+      if (owner) completeTask(owner, 'shatter');
+    }
+  }
+
+  // GUESS: AI spends upgrade points at random and fires when an enemy is within reach.
+  function aiUpgrades(au) {
+    const keys = Object.keys(UPGRADES);
+    while (au.upgradePts > 0) {
+      au.upgradePts--;
+      const t = keys[Math.floor(Math.random() * keys.length)];
+      au.weapon = au.weapon && au.weapon.type === t ? { type: t, charges: au.weapon.charges + UPGRADES[t].charges } : { type: t, charges: UPGRADES[t].charges };
+    }
+    if (!au.weapon) return;
+    const ne = nearestEnemy(au);
+    const reach = au.weapon.type === 'torpedo' ? 420 : 220;
+    if (ne && ne.d < reach && Math.random() < 0.7) au.plan.weapon = true;
   }
 
   function applyModulator(relayId, modId) {
@@ -1407,7 +1604,10 @@
       if (n.owner !== prevOwner) {
         n.mod = 'none';
         n.cooldown = 0;
-        if (n.owner) { spawnBurst(n.x, n.y, COLORS[n.owner], 16, 85); state.stats[n.owner].captures++; sfx('capture'); }
+        if (n.owner) {
+          spawnBurst(n.x, n.y, COLORS[n.owner], 16, 85); state.stats[n.owner].captures++; sfx('capture');
+          for (const cu of state.units) if (cu.team === n.owner && cu.status === 'nominal' && dist(cu.x, cu.y, n.x, n.y) <= n.r * 0.72) completeTask(cu, 'capture');
+        }
         if (selectedNodeId === n.id) renderNodePanel();
       }
 
@@ -1483,6 +1683,7 @@
               vx: (dx / d) * 340,
               vy: (dy / d) * 340,
               team: u.team,
+              owner: u.id,
               power: u.power * mod.dmgOutMult,
               life: 1.2
             });
@@ -1551,6 +1752,20 @@
       const p = state.projectiles[i];
       const px0 = p.x, py0 = p.y;
       applyGravity(p, dt, ws); // planets bend shots too
+      if (p.kind === 'torp') {
+        // Gentle homing toward the nearest enemy hull, keeping torpedo speed constant.
+        let best = null, bd = Infinity;
+        for (const e of state.units) { if (e.team === p.team || e.status === 'shattered') continue; const d = dist(p.x, p.y, e.x, e.y); if (d < bd) { bd = d; best = e; } }
+        const sp = Math.hypot(p.vx, p.vy) || 1;
+        let ang = Math.atan2(p.vy, p.vx);
+        if (best) {
+          let want = Math.atan2(best.y - p.y, best.x - p.x) - ang;
+          want = Math.atan2(Math.sin(want), Math.cos(want));
+          ang += clamp(want, -TORP_TURN * dt, TORP_TURN * dt);
+        }
+        const ns = sp + (TORP_SPEED - sp) * Math.min(1, dt * 0.8);
+        p.vx = Math.cos(ang) * ns; p.vy = Math.sin(ang) * ns;
+      }
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.life -= dt;
@@ -1584,43 +1799,17 @@
       // Hit units (frozen hulls block shots as cover!)
       for (const u of state.units) {
         if (u.status === 'shattered' || u.team === p.team) continue;
-        if (dist(p.x, p.y, u.x, u.y) <= u.r + 3) {
-          const mod = getLocalModifiers(u.x, u.y, u.team);
-          const effective = p.power * mod.dmgInMult;
-          state.stats[p.team].hits++;
-          const mine = isHumanPilot(u);
-          if (u.status === 'nominal') {
-            u.freeze += effective * 1.45;
-            u.integrity -= effective * 0.25;
-            addText(u.x + (Math.random() - 0.5) * 10, u.y - u.r - 4, '+' + Math.round(effective * 1.45) + '❄', COLORS.frozen);
-            if (u.freeze >= u.maxFreeze) {
-              u.status = 'frozen';
-              u.thawTimer = 0;
-              spawnBurst(u.x, u.y, COLORS.frozen, 12, 65);
-              state.stats[p.team].freezes++;
-              addText(u.x, u.y - u.r - 14, 'FROZEN', COLORS.frozen);
-              sfx('freeze'); if (mine) buzz(90);
-            } else { sfx('hit'); if (mine) buzz(25); }
-          } else if (u.status === 'frozen') {
-            u.integrity -= effective * 1.25;
-            u.thawTimer = 0;
-            spawnBurst(p.x, p.y, COLORS.frozen, 5, 45);
-            addText(u.x + (Math.random() - 0.5) * 10, u.y - u.r - 4, '-' + Math.round(effective * 1.25), '#F87171');
-            sfx('hit'); if (mine) buzz(25);
-          }
-          if (u.integrity <= 0) {
-            u.status = 'shattered';
-            u.integrity = 0;
-            spawnBurst(u.x, u.y, COLORS[u.team], 22, 110);
-            state.stats[p.team].shatters++;
-            sfx('shatter'); if (mine) buzz([60, 40, 120]);
-          }
+        if (dist(p.x, p.y, u.x, u.y) <= u.r + (p.kind === 'torp' ? 6 : 3)) {
+          applyHit(u, p.power, p.team, state.units.find(o => o.id === p.owner));
+          if (p.kind === 'torp') spawnBurst(p.x, p.y, COLORS.frozen, 14, 80);
           hit = true;
           break;
         }
       }
       if (hit) state.projectiles.splice(i, 1);
     }
+
+    stepMines(dt);
 
     // Check Gate Breach & Elimination Win Conditions
     checkVictory(dt);
@@ -1914,19 +2103,56 @@
       ctx.fillText('GATE', g.x, g.y + 3);
     }
 
-    // Gravity wells: faint field rings around anchors and relay cores
+    // Gravity wells: a shaded "dent" around each planet, contour rings that crowd toward the centre
+    // (equal steps of pull), and faint ripples drifting inward. Temporary gravity mines use the same look.
+    const nowS = performance.now() / 1000;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(14, 14, WORLD_W - 28, WORLD_H - 28); ctx.clip();
     for (const w of wells()) {
       const g = ctx.createRadialGradient(w.x, w.y, 0, w.x, w.y, w.R);
-      g.addColorStop(0, 'rgba(167, 139, 250, 0.16)');
-      g.addColorStop(0.45, 'rgba(167, 139, 250, 0.05)');
-      g.addColorStop(1, 'rgba(167, 139, 250, 0)');
+      g.addColorStop(0, 'rgba(76, 29, 149, 0.55)');
+      g.addColorStop(0.25, 'rgba(91, 33, 182, 0.32)');
+      g.addColorStop(0.6, 'rgba(109, 40, 217, 0.12)');
+      g.addColorStop(1, 'rgba(109, 40, 217, 0)');
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(w.x, w.y, w.R, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(167, 139, 250, 0.12)';
       ctx.lineWidth = 1;
-      ctx.setLineDash([2, 6]);
-      for (const k of [0.45, 1]) { ctx.beginPath(); ctx.arc(w.x, w.y, w.R * k, 0, Math.PI * 2); ctx.stroke(); }
-      ctx.setLineDash([]);
+      for (const k of [0.32, 0.5, 0.7, 0.95]) {
+        ctx.strokeStyle = `rgba(167, 139, 250, ${0.34 * (1 - k) + 0.06})`;
+        ctx.beginPath(); ctx.arc(w.x, w.y, w.R * k, 0, Math.PI * 2); ctx.stroke();
+      }
+      for (let q = 0; q < 2; q++) {
+        const f = 1 - ((nowS * 0.25 + q * 0.5) % 1);
+        ctx.strokeStyle = `rgba(196, 181, 253, ${0.22 * (1 - f)})`;
+        ctx.setLineDash([3, 7]);
+        ctx.beginPath(); ctx.arc(w.x, w.y, w.R * (0.3 + 0.7 * f), 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+    ctx.restore();
+
+    // Shield bubbles and armed mines
+    for (const f of state.fields || []) {
+      if (f.kind !== 'shield') continue;
+      ctx.globalAlpha = Math.min(1, f.life / 1.5);
+      ctx.fillStyle = 'rgba(52, 211, 153, 0.10)';
+      ctx.strokeStyle = COLORS[f.team];
+      ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.R, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+    }
+    for (const m of state.mines || []) {
+      const blink = m.arm > 0 ? 0.4 : 0.6 + 0.4 * Math.sin(nowS * 6);
+      ctx.globalAlpha = blink;
+      ctx.strokeStyle = COLORS[m.team]; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; ctx.lineTo(m.x + Math.cos(a) * 7, m.y + Math.sin(a) * 7); }
+      ctx.closePath(); ctx.stroke();
+      ctx.fillStyle = m.type === 'cryo' ? COLORS.frozen : m.type === 'stasis' ? '#A78BFA' : '#C084FC';
+      ctx.beginPath(); ctx.arc(m.x, m.y, 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.12;
+      ctx.beginPath(); ctx.arc(m.x, m.y, MINE_TRIGGER, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 1;
     }
 
     // Map objects: planets (round, shaded, gravity) and stations (octagonal, no gravity)
@@ -2035,6 +2261,15 @@
     // Projectiles
     for (const p of state.projectiles) {
       ctx.fillStyle = COLORS[p.team];
+      if (p.kind === 'torp') {
+        const sp = Math.hypot(p.vx, p.vy) || 1;
+        ctx.strokeStyle = COLORS[p.team]; ctx.globalAlpha = 0.4; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx / sp * 16, p.y - p.vy / sp * 16); ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#F8FAFC'; ctx.lineWidth = 1; ctx.stroke();
+        continue;
+      }
       ctx.beginPath();
       ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
       ctx.fill();
@@ -2054,7 +2289,7 @@
         ctx.lineWidth = 1.2;
         ctx.setLineDash([4, 4]);
         ctx.beginPath();
-        const pr = predictPath(u.x, u.y, u.vx, u.vy, u.r, u.team, planning ? nextRoundLen() : 1.1);
+        const pr = predictPath(u.x, u.y, u.vx, u.vy, u.r, u.team, planning ? PREVIEW_TIME : 1.1);
         ctx.moveTo(pr.pts[0].x, pr.pts[0].y);
         for (const q of pr.pts) ctx.lineTo(q.x, q.y);
         ctx.stroke();
@@ -2086,12 +2321,22 @@
       }
 
       // Human pilot marker: solid outer ring and a chevron
-      if (isHumanPilot(u)) {
+      if (isHumanPilot(u) && state.phase !== 'pick') {
         ctx.strokeStyle = COLORS[u.team]; ctx.lineWidth = 1.2; ctx.globalAlpha *= 0.8;
         ctx.beginPath(); ctx.arc(u.x, u.y, u.r + 9, 0, Math.PI * 2); ctx.stroke();
         ctx.fillStyle = COLORS[u.team];
         ctx.beginPath(); ctx.moveTo(u.x, u.y - u.r - 10); ctx.lineTo(u.x - 4, u.y - u.r - 16); ctx.lineTo(u.x + 4, u.y - u.r - 16); ctx.closePath(); ctx.fill();
         ctx.globalAlpha = shrouded ? 0.35 : 1;
+      }
+
+      // Pick phase: pulse the hulls the current player can choose
+      if (state.phase === 'pick' && u.team === state.planTeam && u.status !== 'shattered') {
+        const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 250);
+        ctx.strokeStyle = state.pickId === u.id ? COLORS.green : COLORS[u.team];
+        ctx.lineWidth = state.pickId === u.id ? 3 : 1.5;
+        ctx.globalAlpha = state.pickId === u.id ? 1 : 0.35 + 0.5 * pulse;
+        ctx.beginPath(); ctx.arc(u.x, u.y, u.r + 12, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = 1;
       }
 
       // Selection ring
@@ -2101,6 +2346,14 @@
         ctx.setLineDash([3, 3]);
         ctx.beginPath(); ctx.arc(u.x, u.y, u.r + 6, 0, Math.PI * 2); ctx.stroke();
         ctx.setLineDash([]);
+      }
+
+      // Upgrade badge
+      if (u.status !== 'shattered' && (u.weapon || u.upgradePts > 0)) {
+        ctx.fillStyle = u.upgradePts > 0 ? COLORS.green : '#E2E8F0';
+        ctx.font = fnt(true, 7);
+        ctx.textAlign = 'center';
+        ctx.fillText(u.upgradePts > 0 ? '★' + u.upgradePts : (u.weapon.type === 'torpedo' ? 'T' : 'M') + u.weapon.charges, u.x + u.r + 6, u.y - u.r);
       }
 
       // Integrity ring
@@ -2117,7 +2370,8 @@
       // Queued order tags (G / F / Q / E)
       if (state.phase === 'plan' && u.team === state.planTeam && u.status === 'nominal') {
         const tags = [];
-        if (u.plan.grapple) tags.push(u.plan.grapple === 'sling' ? 'G' : 'F');
+        if (u.plan.grapple) tags.push(u.plan.grapple === 'sling' ? 'G' + u.plan.tetherDur + 's' : 'F');
+        if (u.plan.weapon) tags.push('W');
         u.plan.mods.forEach((m, i) => { if (m !== null) tags.push(i === 0 ? 'Q' : 'E'); });
         if (tags.length) {
           ctx.fillStyle = COLORS.green;
@@ -2193,7 +2447,7 @@
   function drawPlannedPath(u, ang, pow, alpha) {
     const col = isUnitDocked(u) ? COLORS.green : COLORS[u.team];
     const spd = launchSpeed(u, pow);
-    const pr = predictPath(u.x, u.y, Math.cos(ang) * spd, Math.sin(ang) * spd, u.r, u.team, nextRoundLen());
+    const pr = predictPath(u.x, u.y, Math.cos(ang) * spd, Math.sin(ang) * spd, u.r, u.team, PREVIEW_TIME);
     ctx.globalAlpha = alpha;
     ctx.strokeStyle = col;
     ctx.lineWidth = 2;
@@ -2291,19 +2545,26 @@
     return !!u && state.phase === 'plan' && !state.winner && !replay.active && u.status === 'nominal'
       && u.team === state.planTeam && isPilot(u) && humanTeam(u.team);
   }
-  function clonePlan(p) { return { launch: p.launch ? Object.assign({}, p.launch) : null, grapple: p.grapple, mods: p.mods.slice() }; }
+  function clonePlan(p) { return { launch: p.launch ? Object.assign({}, p.launch) : null, grapple: p.grapple, tetherDur: p.tetherDur, mods: p.mods.slice(), weapon: p.weapon }; }
   function pushHistory(u) {
-    const last = state.history[state.history.length - 1];
-    state.history.push({ id: u.id, plan: clonePlan(u.plan) });
+    state.history.push({ id: u.id, plan: clonePlan(u.plan), pts: u.upgradePts, weapon: u.weapon ? Object.assign({}, u.weapon) : null });
     if (state.history.length > 200) state.history.shift();
   }
   function changed() { updateRoundBar(); tutorialCheck(); }
 
   // Planning-phase toggles. Nothing fires now; orders resolve at the start of the round.
+  // F toggles auto-dock. G steps the rope tether: off -> 1 s -> 2 s -> 3 s -> off.
   function orderGrapple(u, mode) {
     if (!canOrder(u)) return false;
     pushHistory(u);
-    u.plan.grapple = u.plan.grapple === mode ? null : mode;
+    if (mode === 'sling') {
+      const k = u.plan.grapple === 'sling' ? TETHER_TIMES.indexOf(u.plan.tetherDur) : -1;
+      if (k + 1 < TETHER_TIMES.length) { u.plan.grapple = 'sling'; u.plan.tetherDur = TETHER_TIMES[k + 1]; }
+      else { u.plan.grapple = null; u.plan.tetherDur = 0; }
+    } else {
+      u.plan.grapple = u.plan.grapple === mode ? null : mode;
+      u.plan.tetherDur = 0;
+    }
     changed();
     return true;
   }
@@ -2345,7 +2606,7 @@
     const h = state.history.pop();
     if (!h) return false;
     const u = state.units.find(x => x.id === h.id);
-    if (u) u.plan = h.plan;
+    if (u) { u.plan = h.plan; u.upgradePts = h.pts; u.weapon = h.weapon; }
     updateRoundBar();
     return true;
   }
@@ -2360,14 +2621,46 @@
     const rows = [];
     if (showList) {
       if (p.launch) rows.push({ k: 'launch', t: 'LAUNCH ' + launchLabel(u, p.launch) + (isUnitDocked(u) ? ' · free' : ' · 8 FX') });
-      if (p.grapple) rows.push({ k: 'grapple', t: (p.grapple === 'sling' ? 'AUTO-SLINGSHOT' : 'AUTO-DOCK') + ` · ${TETHER_COST} FX` });
+      if (p.grapple) rows.push({ k: 'grapple', t: (p.grapple === 'sling' ? `TETHER SWING ${p.tetherDur}s` : 'AUTO-DOCK') + ` · ${TETHER_COST} FX` });
+      if (p.weapon && u.weapon) rows.push({ k: 'weapon', t: `FIRE ${UPGRADES[u.weapon.type].short}` });
       p.mods.forEach((m, i) => { if (m !== null) rows.push({ k: 'mod' + i, t: MODULES[u.modules[i]].name.toUpperCase() + ` · ${MODULES[u.modules[i]].cost} FX` }); });
     }
-    const key = u.id + '|' + editable + '|' + rows.map(r => r.t).join('|') + '|' + (showList && !rows.length);
+    const wtxt = u.weapon ? `${u.weapon.type}${u.weapon.charges}` : '-';
+    const key = u.id + '|' + editable + '|' + rows.map(r => r.t).join('|') + '|' + (showList && !rows.length) + '|' + u.upgradePts + '|' + wtxt + '|' + p.weapon;
     if (key === ordersKey) return;
     ordersKey = key;
     upOrders.textContent = '';
     if (!showList) return;
+    // Weapon slot and upgrade picks (earned by tasks)
+    if (u.weapon || u.upgradePts > 0) {
+      const d = document.createElement('div'); d.className = 'ord';
+      const t = document.createElement('span'); t.className = 't';
+      t.textContent = u.weapon ? `WEAPON: ${UPGRADES[u.weapon.type].short} ×${u.weapon.charges}` : 'WEAPON: none';
+      d.appendChild(t);
+      if (u.weapon) {
+        const b = document.createElement('button');
+        b.textContent = p.weapon ? 'QUEUED [W]' : 'FIRE [W]'; b.disabled = !editable;
+        b.classList.toggle('active', !!p.weapon);
+        b.title = UPGRADES[u.weapon.type].desc;
+        b.addEventListener('click', () => orderWeapon(u));
+        b.addEventListener('pointerenter', () => setUpTip(UPGRADES[u.weapon.type].desc));
+        d.appendChild(b);
+      }
+      upOrders.appendChild(d);
+      if (u.upgradePts > 0) {
+        const r = document.createElement('div'); r.className = 'ord'; r.style.flexWrap = 'wrap';
+        const t2 = document.createElement('span'); t2.className = 't'; t2.style.color = 'var(--green)';
+        t2.textContent = `UPGRADE READY ×${u.upgradePts}: pick one`;
+        r.appendChild(t2);
+        for (const [k, up] of Object.entries(UPGRADES)) {
+          const b = document.createElement('button'); b.textContent = up.short; b.title = up.desc; b.disabled = !editable;
+          b.addEventListener('click', () => chooseUpgrade(u, k));
+          b.addEventListener('pointerenter', () => setUpTip(up.desc));
+          r.appendChild(b);
+        }
+        upOrders.appendChild(r);
+      }
+    }
     if (!rows.length) {
       const d = document.createElement('div'); d.className = 'ord';
       d.textContent = editable ? 'No orders: hull will coast. Drag from it, or press L.' : 'No orders this round.';
@@ -2383,7 +2676,8 @@
         btn('−', 'Less power [↓]', () => nudgeLaunch(u, 0, -0.05));
         btn('+', 'More power [↑]', () => nudgeLaunch(u, 0, 0.05));
         btn('✕', 'Delete launch', () => setLaunch(u, null));
-      } else if (r.k === 'grapple') btn('✕', 'Delete', () => orderGrapple(u, p.grapple));
+      } else if (r.k === 'grapple') btn('✕', 'Delete', () => { pushHistory(u); p.grapple = null; p.tetherDur = 0; changed(); });
+      else if (r.k === 'weapon') btn('✕', 'Delete', () => orderWeapon(u));
       else btn('✕', 'Delete', () => orderModule(u, Number(r.k.slice(3))));
       upOrders.appendChild(d);
     }
@@ -2403,9 +2697,19 @@
     const planning = state.phase === 'plan';
     const own = u.team === state.planTeam;
     const mineCtl = canOrder(u);
-    upTitle.textContent = `${u.id} · ${u.role.toUpperCase()}` + (isHumanPilot(u) ? ' · PILOT' : (humanTeam(u.team) ? ' · WINGMATE (CPU)' : ' · CPU'));
+    upTitle.textContent = `${u.id} · ${u.role.toUpperCase()}` + (state.phase === 'pick' ? '' : isHumanPilot(u) ? ' · PILOT' : (humanTeam(u.team) ? ' · WINGMATE (CPU)' : ' · CPU'));
     document.getElementById('up-clear').style.display = mineCtl && planCount(u) ? '' : 'none';
     renderOrderList(u);
+
+    if (state.phase === 'pick') {
+      const mine = u.team === state.planTeam;
+      upStatus.textContent = !mine ? 'NOT YOUR SIDE' : state.pickId === u.id ? 'SELECTED · PRESS CONFIRM' : 'TAP TO SELECT';
+      setBtn(b[0], 'TETHER SWING', 'G · rope 1-3 s', true, false);
+      setBtn(b[1], 'AUTO-DOCK', 'F', true, false);
+      for (let i = 0; i < 2; i++) { const m = MODULES[u.modules[i]]; setBtn(b[2 + i], m.name.toUpperCase(), `${i === 0 ? 'Q' : 'E'} · ${m.cost} FX`, true, false); b[2 + i]._tip = m.desc; }
+      setUpTip(`${u.role}: speed ${u.speed} px/s, hull ${u.maxIntegrity}, weapon range ${u.range} px.`);
+      return;
+    }
 
     if (planning) {
       const ok = canOrder(u);
@@ -2417,7 +2721,7 @@
         : !isPilot(u) ? 'COMPUTER CONTROLLED'
         : (bits.length || planCount(u)) ? `PLAN ${planCost(u)} FX` + (bits.length ? ' · ' + bits.join(' ') : '')
         : (isUnitDocked(u) ? 'DOCKED · DRAG TO LAUNCH' : (sp > 5 ? 'DRIFTING · DRAG TO BURN' : 'IDLE · DRAG TO BURN'));
-      setBtn(b[0], 'AUTO-SLINGSHOT', p.grapple === 'sling' ? 'G · queued · next anchor' : `G · ${TETHER_COST} FX · at next anchor`, !ok, p.grapple === 'sling');
+      setBtn(b[0], 'TETHER SWING', p.grapple === 'sling' ? `G · rope ${p.tetherDur}s · tap to change` : `G · ${TETHER_COST} FX · next anchor`, !ok, p.grapple === 'sling');
       setBtn(b[1], 'AUTO-DOCK', p.grapple === 'reel' ? 'F · queued · next anchor' : `F · ${TETHER_COST} FX · at next anchor`, !ok, p.grapple === 'reel');
       for (let i = 0; i < 2; i++) {
         const key = u.modules[i];
@@ -2429,17 +2733,17 @@
         b[2 + i].title = m.desc;
         b[2 + i]._tip = m.desc;
       }
-      b[0]._tip = 'Auto-slingshot: at the next planet or station you approach, tether and swing up to 90°, then release.';
+      b[0]._tip = 'Tether swing: at the next planet or station you reach, a rope latches and swings the hull around it for 1, 2 or 3 s (tap again to change), then lets go along the new heading.';
       b[1]._tip = 'Auto-dock: at the next planet or station you approach, arrest all momentum and reel in to dock (next launch is free).';
       return;
     }
 
     upStatus.textContent = (u.status === 'frozen' ? 'FROZEN'
-      : u.tether ? (u.tether.mode === 'sling' ? 'SLINGSHOT' : 'REELING IN')
+      : u.tether ? (u.tether.mode === 'sling' ? 'TETHERED' : 'REELING IN')
       : u.tow ? 'TOWING'
       : isUnitDocked(u) ? 'DOCKED' : (sp > 5 ? 'DRIFTING' : 'IDLE')) + ' · ORDERS LOCKED';
     const p = u.plan;
-    setBtn(b[0], 'AUTO-SLINGSHOT', p.grapple === 'sling' ? 'G · waiting for anchor' : (u.tether && u.tether.mode === 'sling' ? 'G · swinging' : 'G · not queued'), true, p.grapple === 'sling' || (u.tether && u.tether.mode === 'sling'));
+    setBtn(b[0], 'TETHER SWING', p.grapple === 'sling' ? 'G · waiting for anchor' : (u.tether && u.tether.mode === 'sling' ? `G · swinging ${(u.tether.dur - u.tether.time).toFixed(1)}s` : 'G · not queued'), true, p.grapple === 'sling' || (u.tether && u.tether.mode === 'sling'));
     setBtn(b[1], 'AUTO-DOCK', p.grapple === 'reel' ? 'F · waiting for anchor' : (u.tether && u.tether.mode === 'reel' ? 'F · reeling' : 'F · not queued'), true, p.grapple === 'reel' || (u.tether && u.tether.mode === 'reel'));
     for (let i = 0; i < 2; i++) {
       const key = u.modules[i];
@@ -2456,6 +2760,19 @@
     const ph = document.getElementById('rb-phase');
     const planning = state.phase === 'plan';
     const who = vsAI ? '' : state.planTeam.toUpperCase() + ' ';
+    if (state.phase === 'pick') {
+      const t2 = `${vsAI ? '' : state.planTeam.toUpperCase() + ': '}CHOOSE YOUR HULL`;
+      if (ph.textContent !== t2) ph.textContent = t2;
+      ph.className = 'plan'; ph.style.color = COLORS[state.planTeam];
+      document.getElementById('rb-fill').style.width = '0%';
+      document.getElementById('rb-plan').textContent = state.pickId ? `${state.pickId} selected` : 'tap one of your hulls';
+      const exb = document.getElementById('btn-exec');
+      exb.disabled = !state.pickId;
+      exb.querySelector('.exec-long').textContent = 'CONFIRM HULL ✓ [ENTER]';
+      exb.querySelector('.exec-short').textContent = 'CONFIRM';
+      document.getElementById('btn-replay').disabled = true;
+      return;
+    }
     const txt = `ROUND ${state.round} · ` + (state.winner ? 'OVER' : replay.active ? 'REPLAY' : planning ? who + 'PLANNING' : (paused ? 'PAUSED' : 'RUNNING'));
     if (ph.textContent !== txt) ph.textContent = txt;
     ph.className = planning ? 'plan' : 'run';
@@ -2502,6 +2819,7 @@
       const bonus = canOrder(u) ? 6 : 0;
       if (d <= Math.max(u.r + 12, minHit) + bonus && d - bonus < bestD) { best = u; bestD = d - bonus; }
     }
+    if (best && state.phase === 'pick') { if (!pickHull(best)) selectUnit(best); return; }
     if (best) {
       selectUnit(best);
       if (canOrder(best)) {
@@ -2642,9 +2960,9 @@
     }
 
     // Space / Enter: READY while planning; Space pauses while the round runs.
-    if (e.code === 'Enter' || e.code === 'NumpadEnter' || (e.code === 'Space' && state.phase === 'plan')) {
+    if (e.code === 'Enter' || e.code === 'NumpadEnter' || (e.code === 'Space' && (state.phase === 'plan' || state.phase === 'pick'))) {
       e.preventDefault();
-      if (state.phase === 'plan') pressReady();
+      if (state.phase !== 'run') pressReady();
       return;
     }
     if (e.code === 'Space' || e.code === 'KeyP') {
@@ -2658,17 +2976,18 @@
     // Inspect units: Tab cycles every hull, 1-3 your side, C your pilot
     if (e.code === 'Tab') {
       e.preventDefault();
-      const list = state.units.filter(u => u.status !== 'shattered');
+      const list = state.units.filter(u => u.status !== 'shattered' && (state.phase !== 'pick' || u.team === state.planTeam));
       if (!list.length) return;
       const k = list.findIndex(u => u.id === selectedUnitId);
-      selectUnit(list[(k + (e.shiftKey ? -1 : 1) + list.length) % list.length]);
+      const nx = list[(k + (e.shiftKey ? -1 : 1) + list.length) % list.length];
+      if (!pickHull(nx)) selectUnit(nx);
       return;
     }
     const digit = /^Digit([1-3])$/.exec(e.code);
     if (digit) {
       const list = state.units.filter(u => u.team === state.planTeam);
       const u = list[Number(digit[1]) - 1];
-      if (u && u.status !== 'shattered') selectUnit(u);
+      if (u && u.status !== 'shattered') { if (!pickHull(u)) selectUnit(u); }
       return;
     }
     const pilot = pilotOf(state.planTeam);
@@ -2684,6 +3003,7 @@
     else if (e.code === 'ArrowDown') { e.preventDefault(); nudgeLaunch(pilot, 0, -0.05); }
     else if (e.code === 'KeyL') toggleLaunch(pilot);
     else if (e.code === 'KeyG') orderGrapple(pilot, 'sling');
+    else if (e.code === 'KeyW') orderWeapon(pilot);
     else if (e.code === 'KeyF') orderGrapple(pilot, 'reel');
     else if (e.code === 'KeyQ') orderModule(pilot, 0);
     else if (e.code === 'KeyE') orderModule(pilot, 1);
@@ -2703,23 +3023,15 @@
 
   const startChoice = { mode: 'ai', cyan: 'Dart', amber: 'Dart' };
   function syncStartUI() {
-    for (const [segId, key] of [['st-mode', 'mode'], ['st-cyan', 'cyan'], ['st-amber', 'amber']]) {
-      for (const b of document.getElementById(segId).children) b.classList.toggle('active', b.dataset.v === startChoice[key]);
-    }
-    document.getElementById('st-amber-row').hidden = startChoice.mode !== '2p';
+    for (const b of document.getElementById('st-mode').children) b.classList.toggle('active', b.dataset.v === startChoice.mode);
   }
-  for (const [segId, key] of [['st-mode', 'mode'], ['st-cyan', 'cyan'], ['st-amber', 'amber']]) {
-    for (const b of document.getElementById(segId).children) {
-      b.addEventListener('click', () => { startChoice[key] = b.dataset.v; syncStartUI(); });
-    }
+  for (const b of document.getElementById('st-mode').children) {
+    b.addEventListener('click', () => { startChoice.mode = b.dataset.v; syncStartUI(); });
   }
   function startGame(tutorial) {
     vsAI = startChoice.mode === 'ai';
     closeSheet('start');
     reset();
-    state.pilot.cyan = state.units.find(u => u.team === TEAM_CYAN && u.role === startChoice.cyan).id;
-    state.pilot.amber = state.units.find(u => u.team === TEAM_AMBER && u.role === (vsAI ? 'Dart' : startChoice.amber)).id;
-    beginPlanning();
     if (tutorial) startTutorial(); else endTutorial();
     initAudio();
   }
@@ -2811,8 +3123,9 @@
 
   // ================= Phase 4: tutorial round =================
   const TUTORIAL = [
-    { text: 'You pilot the hull with the chevron. <b>Drag from it</b> to set its launch: direction, and power by how far you drag. The dashed line shows where it goes this round, bending near purple planets.', done: () => { const p = pilotOf(TEAM_CYAN); return p && p.plan.launch; } },
-    { text: 'Fine-tune with the <b>arrow keys</b> or the ↺ ↻ − + buttons in the order list. Then queue a module (<b>Q</b>/<b>E</b> or tap it), or an auto-slingshot (<b>G</b>). <b>Z</b> undoes.', done: () => { const p = pilotOf(TEAM_CYAN); return p && (p.plan.grapple || p.plan.mods.some(m => m !== null)); } },
+    { text: '<b>Tap one of your cyan hulls</b> (or press 1-3) to choose the one you will pilot, then press <b>CONFIRM</b>. Once confirmed, only you control it; the computer flies the other two.', done: () => state.phase === 'plan' },
+    { text: 'You pilot the hull with the chevron. <b>Drag from it</b> to set its launch: direction, and power by how far you drag. The dashed line shows its next 3 s of movement, bending inside the purple gravity wells around planets.', done: () => { const p = pilotOf(TEAM_CYAN); return p && p.plan.launch; } },
+    { text: 'Fine-tune with the <b>arrow keys</b> or the ↺ ↻ − + buttons in the order list. Then queue a module (<b>Q</b>/<b>E</b> or tap it), or a rope tether swing (<b>G</b>, tap again for 1-3 s). <b>Z</b> undoes. Completing tasks (capture a relay, freeze or shatter an enemy, a tether swing) earns upgrades: torpedoes and mines, fired with <b>W</b>.', done: () => { const p = pilotOf(TEAM_CYAN); return p && (p.plan.grapple || p.plan.mods.some(m => m !== null)); } },
     { text: 'Your two wingmates are flown by the computer; their faint paths are their orders. Press <b>READY</b> (Enter or Space) to start the round.', done: () => state.phase === 'run' },
     { text: 'Every order fires at the start of the round. From now on only collisions, tethers and planet gravity change any hull\'s velocity. Watch the round play out.', done: () => state.phase === 'plan' && state.round > 1 },
     { text: 'Planning again. The summary shows what happened. Press <b>REPLAY</b> (R) to rewatch the round at any speed or frame by frame. Press <b>?</b> any time for every key. Good luck.', done: () => false, last: true }
@@ -2859,9 +3172,7 @@
   }
 
   function reset() {
-    const pilots = state ? Object.assign({}, state.pilot) : null;
     state = makeInitialState();
-    if (pilots) state.pilot = pilots;
     selectedNodeId = null;
     selectedUnitId = null;
     paused = false;
@@ -2872,7 +3183,7 @@
     setPauseLabel();
     renderNodePanel();
     buildUnitPanel();
-    beginPlanning();
+    beginPick();
     updateHUD();
   }
 
@@ -2948,7 +3259,7 @@
   }
 
   window.__nv = { get state() { return state; }, get gameSpeed() { return gameSpeed; }, startGrapple, useModule, launchUnit, update, predictPath, selectUnit,
-    startRound, pressReady, orderGrapple, orderModule, setSpeed, render, setLaunch, nudgeLaunch, undoOrder, openReplay, closeReplay,
+    startRound, pressReady, confirmPick, pickHull, chooseUpgrade, orderWeapon, fireWeapon, completeTask, orderGrapple, orderModule, setSpeed, render, setLaunch, nudgeLaunch, undoOrder, openReplay, closeReplay,
     stepReplay, replay, settings, applySettings, startGame, pilotOf, canOrder, dangerNow };
 
   applySettings();
