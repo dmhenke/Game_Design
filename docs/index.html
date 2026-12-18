@@ -364,6 +364,13 @@
     #topbar { padding: 3px 8px; } #goal { display: none; }
     .dbtn { min-height: 44px; } .dbtn .s { display: none; }
   }
+  #shop-btn { font-size: 12px; color: #FDE68A; border-color: rgba(253,230,138,0.5); min-height: 36px; white-space: nowrap; font-weight: 700; }
+  #shop-btn[hidden] { display: none; }
+  #shop-btn.afford { background: rgba(253,230,138,0.14); animation: gopulse 1.6s ease-in-out infinite; }
+  .shop-h { font-weight: 700; letter-spacing: 0.08em; color: var(--muted); margin: 10px 0 2px; font-size: 11px; grid-column: 1 / -1; }
+  .shop-none { color: var(--muted); grid-column: 1 / -1; }
+  #shop .mod-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  @media (max-width: 760px) { #shop-btn { grid-area: flux; justify-self: end; } #shop-btn .shop-l { display: none; } }
   html.large-text #goal, html.large-text .dbtn, html.large-text #coach, html.large-text #mission, html.large-text .team { font-size: 14px !important; }
 </style>
 </head>
@@ -374,6 +381,7 @@
     <div class="team" id="team-cyan"><span class="tname" id="tname-cyan">YOU</span><span class="pips" id="pips-cyan"></span><span class="gbar" title="Gate shield"><span id="gfill-cyan"></span></span></div>
     <div id="status"><div id="rb-phase">ROUND 1</div><div id="goal"></div></div>
     <div class="team" id="team-amber"><span class="tname" id="tname-amber">ENEMY</span><span class="pips" id="pips-amber"></span><span class="gbar" title="Gate shield"><span id="gfill-amber"></span></span></div>
+    <button id="shop-btn" title="Credits from holding relays. Tap to shop.">◈ <strong id="cr-val">0</strong> <span class="shop-l">SHOP</span></button>
     <div id="flux-box" title="Flux: energy for launches, tethers and modules (Advanced rules)">⚡<strong id="flux-val">40</strong></div>
   </div>
   <div id="rb-timer"><div id="rb-fill"></div></div>
@@ -443,6 +451,7 @@
         <p><b>Goal.</b> Get 2 of your ships into the enemy gate at the same time and keep them there until it breaks, or freeze all 3 enemy ships. Holding 2 or more relays (the big rings) weakens the enemy gate.</p>
         <p><b>Each round.</b> 1) <b>Aim:</b> pull back from your ship (or anywhere on empty space) and let go. A longer pull means more power. The dotted line shows where your ship will go this round. 2) <b>Optional:</b> tap the ring on a planet or station along your path to <b>Swing</b> around it or <b>Dock</b> on it, and tap your ability button. 3) Press <b>GO</b>. Both sides' moves play out at the same time.</p>
         <p><b>Good to know.</b> Ships keep drifting; there are no brakes, so dock to stop. Planets bend paths. Ships shoot nearby enemies by themselves, and hits freeze them. You fly the ship with the arrow marker; the computer flies your other two. Completing tasks (capture a relay, swing, freeze an enemy) earns a weapon, which appears as a FIRE button.</p>
+        <p><b>Credits ◈.</b> Relays you hold pay credits every second; more relays and fuller rings pay faster. Spend them in the shop (◈ at the top) on a second ability for your ship, or on Stasis, which locks a relay you hold for 2 rounds so the enemy cannot take it.</p>
         <table class="keys">
           <tr><td>Space / Enter</td><td>GO (planning) · pause (round playing)</td></tr>
           <tr><td>Drag back</td><td>Aim your ship · ← → turn, ↑ ↓ power</td></tr>
@@ -450,6 +459,7 @@
           <tr><td>Q · E</td><td>Ability (E: second module, Advanced rules)</td></tr>
           <tr><td>W</td><td>Fire your weapon, when you have one</td></tr>
           <tr><td>Z · X</td><td>Undo · clear your orders</td></tr>
+          <tr><td>S</td><td>Shop (spend credits)</td></tr>
           <tr><td>R</td><td>Replay the last round</td></tr>
           <tr><td>Esc · ?</td><td>Menu · this page</td></tr>
         </table>
@@ -474,6 +484,15 @@
         <div class="row"><span class="lbl">GAME SPEED</span><label class="speed"><input type="range" id="speed" min="0.2" max="1.5" step="0.05" value="0.5" aria-label="Game speed" /><span id="speed-val">0.50×</span></label></div>
         <div class="row"><span class="lbl">ROUND LENGTH</span><select id="len-first" aria-label="First round length"><option value="4">4s</option><option value="6">6s</option><option value="8">8s</option><option value="10">10s</option><option value="12">12s</option><option value="15">15s</option><option value="20">20s</option></select><span class="muted">first</span>
           <select id="len-round" aria-label="Round length"><option value="3">3s</option><option value="4">4s</option><option value="5">5s</option><option value="6">6s</option><option value="8">8s</option><option value="10">10s</option><option value="12">12s</option></select><span class="muted">later</span></div>
+      </div>
+    </div>
+
+    <div id="shop" class="sheet">
+      <div class="sheet-box">
+        <h2>SHOP</h2>
+        <p class="sub" id="shop-sub"></p>
+        <div class="mod-list" id="shop-list"></div>
+        <div class="btns"><button class="sheet-close primary">DONE</button></div>
       </div>
     </div>
 
@@ -618,7 +637,7 @@
   function saveSettings() { try { localStorage.setItem('nv-settings', JSON.stringify(settings)); } catch (err) { /* ignore */ } }
   function fnt(bold, px) { return (bold ? 'bold ' : '') + Math.round(px * (settings.largeText ? 1.35 : 1)) + 'px monospace'; }
   const SNAP = Math.PI / 12;            // 15 degrees
-  const PREVIEW_TIME = 3;               // owner: path previews project 3 s of movement
+  const PREVIEW_TIME = 2;               // owner (v9): path previews show about 2 s of movement
   const TETHER_TIMES = [1, 2, 3];       // GUESS: rope tether durations offered (seconds of swing before release)
   // ---- Phase 5: upgrades earned by completing tasks. All numbers are GUESSES for playtest tuning. ----
   const UPGRADES = {
@@ -765,6 +784,7 @@
       roundDur: firstRoundLen,
       rules: matchRules,
       mission: null,
+      credits: { cyan: 0, amber: 0 },
       gateMark: { cyan: 100, amber: 100 }
     };
   }
@@ -1408,7 +1428,7 @@
   }
 
   function newStats() {
-    const z = () => ({ hits: 0, freezes: 0, shatters: 0, captures: 0, launches: 0, income: 0, tasks: 0 });
+    const z = () => ({ hits: 0, freezes: 0, shatters: 0, captures: 0, launches: 0, income: 0, tasks: 0, credits: 0 });
     return { cyan: z(), amber: z() };
   }
 
@@ -1537,6 +1557,7 @@
     if (b.freezes || b.shatters) bits.push(`${vsAI ? 'Enemy' : teamName(them)} froze ${b.freezes + b.shatters} ship${b.freezes + b.shatters > 1 ? 's' : ''}`);
     if (gd > 0) bits.push(`${vsAI ? 'Enemy' : teamName(them)} gate −${gd}%`);
     if (gm > 0) bits.push(`${vsAI ? 'Your' : teamName(me)} gate −${gm}%`);
+    if (creditsOn() && a.credits >= 1) bits.push(`+${Math.floor(a.credits)} credits`);
     if (!bits.length) bits.push(a.hits || b.hits ? `Hits: ${vsAI ? 'you' : teamName(me)} ${a.hits}, ${vsAI ? 'enemy' : teamName(them)} ${b.hits}` : 'No hits this round');
     document.getElementById('sum-title').textContent = `ROUND ${sm.round}`;
     document.getElementById('sum-text').textContent = bits.slice(0, 3).join(' · ');
@@ -1569,6 +1590,7 @@
 
   // GUESS: simple AI orders. includePilot=false plans only the computer-flown wingmates of a human side.
   function aiPlanTeam(team, includePilot) {
+    aiShop(team);
     if (!humanTeam(team) && !simpleRules()) {
       for (const n of state.relays) {
         if (n.owner === team && n.mod === 'none' && n.cooldown <= 0 && state.flux[team] >= 18) {
@@ -1790,8 +1812,10 @@
     }
 
     // Relay Node updates
+    stepCredits(dt);
     for (const n of state.relays) {
       if (n.cooldown > 0) n.cooldown = Math.max(0, n.cooldown - dt);
+      if (n.stasis > 0) { n.stasis = Math.max(0, n.stasis - dt); continue; } // locked: no capture change
 
       let cyanPresence = 0;
       let amberPresence = 0;
@@ -2151,6 +2175,15 @@
     if (!state) return;
     const fb = document.getElementById('flux-box');
     fb.hidden = simpleRules();
+    const sb = document.getElementById('shop-btn');
+    sb.hidden = !creditsOn();
+    const myTeam = vsAI ? TEAM_CYAN : state.planTeam;
+    const cr = Math.floor(state.credits[myTeam]);
+    const crEl = document.getElementById('cr-val');
+    if (crEl.textContent !== String(cr)) crEl.textContent = String(cr);
+    const pl = pilotOf(myTeam);
+    const afford = state.phase === 'plan' && (cr >= SHOP_ABILITY_COST && pl && pl.modules.length < 2 || cr >= STASIS_COST && state.relays.some(r => r.owner === myTeam && !(r.stasis > 0)));
+    sb.classList.toggle('afford', !!afford);
     document.getElementById('flux-val').textContent = Math.floor(state.flux[vsAI ? TEAM_CYAN : state.planTeam]);
     for (const team of [TEAM_CYAN, TEAM_AMBER]) {
       const el = document.getElementById('pips-' + team);
@@ -2323,6 +2356,7 @@
         ctx.font = fnt(false, 9);
         ctx.fillText(n.mod.toUpperCase(), n.x, n.y + n.coreR + 18);
       }
+      drawStasis(n);
     }
 
     // Vector Gates
@@ -2695,8 +2729,10 @@
     const bounces = [];
     const ws = settings.gravPreview ? wells() : [];
     const step = 1 / 60;
-    let chip = null, docked = false, teth = null, used = false, swingAt = null;
+    let chip = null, docked = false, teth = null, used = false, swingAt = null, cut = -1, cutBounce = -1;
+    const cutStep = Math.round(PREVIEW_TIME / step);
     for (let i = 0, n = Math.ceil(seconds / step); i < n; i++) {
+      if (i === cutStep) { pts.push({ x: b.x, y: b.y }); cut = pts.length; cutBounce = bounces.length; }
       if (teth) {
         teth.time += step;
         const dA = teth.dir * teth.speed / teth.radius * step;
@@ -2746,7 +2782,8 @@
       if (i % 3 === 0 || h.any) pts.push({ x: b.x, y: b.y });
     }
     if (!docked) pts.push({ x: b.x, y: b.y });
-    return { pts, bounces, docked, chip, swingAt };
+    if (cut < 0) { cut = pts.length; cutBounce = bounces.length; }
+    return { pts, bounces, docked, chip, swingAt, cut, cutBounce, full: cut >= pts.length };
   }
 
   // Preview of a ship's orders this round. launch: {ang, pow} or null (coast on current drift).
@@ -2757,8 +2794,9 @@
     return predictPlan(u, vx, vy, u.plan.grapple, u.plan.tetherDur, state.phase === 'plan' ? nextRoundLen() : PREVIEW_TIME);
   }
   function drawPlanPreview(u, launch, alpha) {
-    const pr = planOf(u, launch);
-    if (!pr) return null;
+    const full = planOf(u, launch);
+    if (!full) return null;
+    const pr = { pts: full.pts.slice(0, full.cut), bounces: full.bounces.slice(0, full.cutBounce), docked: full.docked && full.full };
     const col = isUnitDocked(u) && launch && !simpleRules() ? COLORS.green : COLORS[u.team];
     ctx.globalAlpha = alpha;
     ctx.strokeStyle = col;
@@ -2773,7 +2811,7 @@
       ctx.beginPath(); ctx.arc(bp.x, bp.y, 4, 0, Math.PI * 2);
       ctx.fillStyle = '#F8FAFC'; ctx.fill();
     }
-    // Ghost hull where the ship ends the round, and a direction arrow
+    // Ghost hull where the ship is after about 2 s, and a direction arrow
     const end = pr.pts[pr.pts.length - 1];
     const prev = pr.pts[Math.max(0, pr.pts.length - 3)];
     ctx.beginPath(); ctx.arc(end.x, end.y, u.r, 0, Math.PI * 2);
@@ -2788,7 +2826,7 @@
       ctx.closePath(); ctx.fill();
     }
     ctx.globalAlpha = 1;
-    return pr;
+    return full;
   }
 
   // The tappable ring on the first planet or station along your pilot's path this round.
@@ -2951,6 +2989,120 @@
     if (u) { u.plan = h.plan; u.upgradePts = h.pts; u.weapon = h.weapon; }
     updateRoundBar();
     return true;
+  }
+
+  // ================= v9: credits and the shop (Simple rules) =================
+  // Credits come from relays you hold: each owned relay pays CREDIT_RATE per second times its capture
+  // strength (25-100%), and every extra relay you hold raises the rate of all of them (more rings, faster).
+  // Spend them in the shop on a second ability for your ship, or on Stasis for a relay you hold.
+  const CREDIT_RATE = 1.0;             // GUESS: credits per second from one fully held relay
+  const CREDIT_MULTI = [0, 1, 1.25, 1.5]; // GUESS: per-relay multiplier when holding 1 / 2 / 3 relays
+  const SHOP_ABILITY_COST = 25;        // GUESS
+  const STASIS_COST = 15;              // GUESS
+  const STASIS_ROUNDS = 2;             // GUESS: a stasis lasts this many rounds
+  function creditsOn() { return simpleRules() && !state.mission; }
+  function creditIncome(team, dt) {
+    const held = state.relays.filter(r => r.owner === team);
+    const mul = CREDIT_MULTI[Math.min(3, held.length)];
+    let gain = 0;
+    for (const r of held) gain += CREDIT_RATE * mul * (Math.abs(r.capture) / 100) * dt;
+    return gain;
+  }
+  function stepCredits(dt) {
+    if (!creditsOn()) return;
+    for (const t of [TEAM_CYAN, TEAM_AMBER]) {
+      const g = creditIncome(t, dt);
+      state.credits[t] += g;
+      if (state.stats) state.stats[t].credits = (state.stats[t].credits || 0) + g;
+    }
+  }
+  function canShop(team) {
+    return state.phase === 'plan' && !state.winner && !replay.active && team === state.planTeam && creditsOn();
+  }
+  function buyAbility(u, key) {
+    if (!u || !canShop(u.team) || u.modules.length >= 2 || u.modules.includes(key) || state.credits[u.team] < SHOP_ABILITY_COST) return false;
+    state.credits[u.team] -= SHOP_ABILITY_COST;
+    u.modules.push(key);
+    addText(u.x, u.y - u.r - 22, '+' + ABILITY_UI[key].name, COLORS.green);
+    sfx('capture');
+    dockKey = '';
+    return true;
+  }
+  function buyStasis(team, relayId) {
+    const n = state.relays.find(r => r.id === relayId);
+    if (!n || n.owner !== team || n.stasis > 0 || state.credits[team] < STASIS_COST) return false;
+    if (humanTeam(team) && !canShop(team)) return false;
+    state.credits[team] -= STASIS_COST;
+    n.stasis = STASIS_ROUNDS * roundLen;
+    addText(n.x, n.y - n.coreR - 14, 'STASIS', COLORS.frozen);
+    sfx('freeze');
+    return true;
+  }
+  // Computer side: learn a second ability when it can afford one, and freeze a held relay that is under attack.
+  function aiShop(team) {
+    if (!creditsOn() || humanTeam(team)) return;
+    for (const n of state.relays) {
+      if (n.owner !== team || n.stasis > 0 || state.credits[team] < STASIS_COST) continue;
+      const threat = state.units.some(o => o.team !== team && o.status === 'nominal' && dist(o.x, o.y, n.x, n.y) < n.r * 1.3);
+      if (threat) buyStasis(team, n.id);
+    }
+    for (const u of state.units) {
+      if (u.team !== team || u.status !== 'nominal' || u.modules.length >= 2 || state.credits[team] < SHOP_ABILITY_COST + 10) continue;
+      const opts = Object.keys(ABILITY_UI).filter(k => !u.modules.includes(k));
+      state.credits[team] -= SHOP_ABILITY_COST;
+      u.modules.push(opts[Math.floor(Math.random() * opts.length)]);
+    }
+  }
+  function renderShop() {
+    const box = document.getElementById('shop-list');
+    const team = state.planTeam;
+    const u = pilotOf(team);
+    const cr = Math.floor(state.credits[team]);
+    document.getElementById('shop-sub').textContent = `You have ◈ ${cr} credits. Earn more by holding relays: the more relays you hold, and the fuller their rings, the faster credits come in.` + (canShop(team) ? '' : ' You can buy while planning.');
+    box.textContent = '';
+    const item = (title, price, desc, ok, fn) => {
+      const b = document.createElement('button');
+      b.className = 'mod-btn';
+      const t = document.createElement('span'); t.className = 'title';
+      const a = document.createElement('span'); a.textContent = title;
+      const c = document.createElement('span'); c.textContent = '◈ ' + price;
+      t.append(a, c);
+      const d = document.createElement('span'); d.className = 'desc'; d.textContent = desc;
+      b.append(t, d);
+      b.disabled = !ok || cr < price;
+      b.addEventListener('click', () => { if (fn()) renderShop(); });
+      box.appendChild(b);
+    };
+    const h1 = document.createElement('div'); h1.className = 'shop-h'; h1.textContent = 'ABILITIES FOR YOUR SHIP' + (u ? ` (${u.role})` : '');
+    box.appendChild(h1);
+    const full = !u || u.modules.length >= 2;
+    for (const [k, ui] of Object.entries(ABILITY_UI)) {
+      if (u && u.modules.includes(k)) continue;
+      item(ui.name, SHOP_ABILITY_COST, ui.desc + (full ? ' (Your ship already has two abilities.)' : ''), u && canShop(team) && !full, () => buyAbility(u, k));
+    }
+    const h2 = document.createElement('div'); h2.className = 'shop-h'; h2.textContent = 'STASIS FOR A RELAY YOU HOLD';
+    box.appendChild(h2);
+    const held = state.relays.filter(r => r.owner === team);
+    if (!held.length) { const p = document.createElement('div'); p.className = 'shop-none'; p.textContent = 'You hold no relays yet. Capture one first.'; box.appendChild(p); }
+    for (const n of held) {
+      item(`STASIS · ${n.name}`, STASIS_COST, n.stasis > 0 ? `Already in stasis (${roundsLeft(n.stasis)} round${roundsLeft(n.stasis) > 1 ? 's' : ''} left).` : `Locks this relay for ${STASIS_ROUNDS} rounds: the enemy cannot take it, and it keeps paying credits.`,
+        canShop(team) && !(n.stasis > 0), () => buyStasis(team, n.id));
+    }
+  }
+  function openShop() { if (!state || !creditsOn()) return; coachDone('shop'); renderShop(); openSheet('shop'); }
+  document.getElementById('shop-btn').addEventListener('click', openShop);
+  function drawStasis(n) {
+    if (!(n.stasis > 0)) return;
+    const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 400);
+    ctx.strokeStyle = COLORS.frozen;
+    ctx.globalAlpha = 0.5 + 0.3 * pulse;
+    ctx.lineWidth = 3;
+    ctx.setLineDash([10, 6]);
+    ctx.beginPath(); ctx.arc(n.x, n.y, n.r * 0.72, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = COLORS.frozen; ctx.font = fnt(true, 8); ctx.textAlign = 'center';
+    ctx.fillText('STASIS ' + roundsLeft(n.stasis), n.x, n.y - n.coreR - 8);
   }
 
   // ================= v8: bottom button dock (Ability, Fire, Undo, Pause, GO) =================
@@ -3286,6 +3438,7 @@
     if (e.code === 'KeyP') { if (state.phase === 'run') document.getElementById('btn-pause').click(); return; }
     if (e.code === 'KeyR') { openReplay(); return; }
     if (e.code === 'KeyZ') { undoOrder(); return; }
+    if (e.code === 'KeyS') { openShop(); return; }
     const pilot = pilotOf(state.planTeam);
     if (!pilot || !canOrder(pilot)) return;
     const fine = e.shiftKey ? 1 : 5;
@@ -3468,6 +3621,8 @@
       const ab = p.modules[0];
       if (ab && p.plan.mods[0] === null && !(p.moduleCd[ab] > 0) && (m ? m.k === 2 && !m.done.ability : state.round >= 2 && !c.ability))
         return { k: 'ability', text: `Tap ${abilityName(ab)} to use your ability this round. ${(ABILITY_UI[ab] || {}).desc || ''}`, el: 'd-ab0' };
+      if (creditsOn() && !c.shop && state.credits[p.team] >= STASIS_COST)
+        return { k: 'shop', text: 'You earned credits by holding relays. Tap ◈ to buy a second ability, or Stasis to lock a relay you hold.', el: 'shop-btn' };
       if (p.plan.launch && (m || !c.go)) return { k: 'go', text: 'Press GO to play the round.', el: 'btn-exec' };
     }
     if (state.phase === 'run' && !c.watch && !m && state.round === 1)
@@ -3713,7 +3868,7 @@
     requestAnimationFrame(loop);
   }
 
-  window.__nv = { get state() { return state; }, get gameSpeed() { return gameSpeed; }, startGrapple, useModule, launchUnit, update, predictPath, selectUnit,
+  window.__nv = { buyAbility, buyStasis, openShop, creditIncome, get state() { return state; }, get gameSpeed() { return gameSpeed; }, startGrapple, useModule, launchUnit, update, predictPath, selectUnit,
     startRound, pressReady, confirmPick, pickHull, cycleGrapple, startMission, predictPlan, get pilotChip() { return pilotChip; }, coachUpdate, worldToScreen, chooseUpgrade, orderWeapon, fireWeapon, completeTask, orderGrapple, orderModule, setSpeed, render, setLaunch, nudgeLaunch, undoOrder, openReplay, closeReplay,
     stepReplay, replay, settings, MAPS, setMap: m => { currentMap = m; }, setSimAllAI: v => { simAllAI = v; }, get activeMap() { return activeMap; }, aiPlanTeam, applySettings, startGame, pilotOf, canOrder, dangerNow };
 
