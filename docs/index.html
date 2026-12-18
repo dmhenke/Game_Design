@@ -1,0 +1,1907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0B0F17" />
+<meta name="description" content="NULL VECTOR: inertial tactics in zero gravity. Browser playtest build." />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="NULL VECTOR" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+<title>NULL VECTOR — Inertial Tactics Prototype</title>
+<style>
+  :root {
+    --bg: #0B0F17;
+    --panel: rgba(15, 23, 38, 0.92);
+    --border: rgba(148, 163, 184, 0.22);
+    --text: #E2E8F0;
+    --muted: #94A3B8;
+    --cyan: #38BDF8;
+    --amber: #FB923C;
+    --green: #34D399;
+    --red: #F87171;
+    --purple: #A78BFA;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    overflow: hidden; overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none;
+    touch-action: manipulation;
+  }
+  #app {
+    display: flex; flex-direction: column; width: 100%; height: 100%;
+    height: 100dvh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 14px; background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    gap: 12px; flex-wrap: nowrap; z-index: 10; white-space: nowrap; min-width: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand h1 { font-size: 14px; margin: 0; letter-spacing: 0.16em; color: var(--cyan); }
+  .badge {
+    font-size: 10px; padding: 2px 6px; border: 1px solid var(--border);
+    border-radius: 3px; color: var(--muted);
+  }
+  .hud-stats { display: flex; align-items: center; gap: 16px; font-size: 12px; }
+  .stat strong { font-weight: 700; }
+  .cyan { color: var(--cyan); }
+  .amber { color: var(--amber); }
+  .controls { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; flex-shrink: 0; }
+  .hud-stats { min-width: 0; overflow: hidden; }
+  .btn-short, .stat-short { display: none; }
+  #btn-fullscreen[hidden] { display: none; }
+  button {
+    background: rgba(30, 41, 59, 0.85); color: var(--text);
+    border: 1px solid var(--border); border-radius: 4px;
+    padding: 5px 10px; font-family: inherit; font-size: 11px;
+    cursor: pointer; transition: border-color 0.15s, background 0.15s;
+  }
+  button:hover { border-color: var(--cyan); background: rgba(56, 189, 248, 0.14); }
+  button.active { border-color: var(--cyan); background: rgba(56, 189, 248, 0.24); color: #fff; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  #stage-wrap {
+    position: relative; flex: 1; display: flex; overflow: hidden;
+  }
+  canvas {
+    width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none;
+  }
+
+  #node-panel {
+    position: absolute; right: 14px; top: 14px; width: 250px;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 6px; padding: 12px; font-size: 11px;
+    display: none; z-index: 15; backdrop-filter: blur(6px);
+  }
+  #node-panel.open { display: block; }
+  #node-panel h3 {
+    margin: 0 0 6px 0; font-size: 12px; letter-spacing: 0.08em;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .mod-list { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
+  .mod-btn {
+    text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 6px 8px;
+  }
+  .mod-btn .title { display: flex; justify-content: space-between; font-weight: 700; }
+  .mod-btn .desc { font-size: 10px; color: var(--muted); line-height: 1.25; }
+
+  #hint {
+    position: absolute; left: 14px; bottom: 12px;
+    background: rgba(11, 15, 23, 0.8); border: 1px solid var(--border);
+    border-radius: 4px; padding: 6px 10px; font-size: 11px; color: var(--muted);
+    max-width: min(520px, calc(100% - 350px)); pointer-events: none;
+  }
+  #overlay {
+    position: absolute; inset: 0; background: rgba(11, 15, 23, 0.84);
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 30; text-align: center; padding: 24px;
+  }
+  #overlay.open { display: flex; }
+  #overlay h2 { font-size: 28px; margin: 0 0 8px 0; letter-spacing: 0.14em; }
+  #overlay p { font-size: 13px; color: var(--muted); max-width: 440px; margin: 0 0 18px 0; }
+
+  #hint .hint-close { display: none; }
+
+  /* ---------- Touch devices: 44px minimum targets ---------- */
+  @media (pointer: coarse) {
+    button { min-height: 44px; min-width: 44px; font-size: 12px; padding: 6px 10px; }
+    .mod-btn { min-height: 52px; padding: 8px 10px; }
+    #close-panel { min-height: 40px; min-width: 40px; padding: 0 !important; font-size: 16px; }
+    #hint { pointer-events: auto; }
+    #hint .hint-close { display: inline-block; float: right; margin: -2px -4px 0 8px; min-height: 32px; min-width: 32px; padding: 0; }
+    .hint-desktop { display: none; }
+  }
+  @media not (pointer: coarse) { .hint-touch { display: none; } }
+
+  /* ---------- Compact toolbar for narrow or short screens ---------- */
+  @media (max-width: 900px), (max-height: 500px) {
+    header { padding: 4px 8px; gap: 8px; }
+    .badge { display: none; }
+    .brand h1 { font-size: 12px; letter-spacing: 0.1em; }
+    .hud-stats { gap: 10px; font-size: 11px; }
+    .stat-long, .btn-long { display: none; }
+    .stat-short, .btn-short { display: inline; }
+    .controls { gap: 4px; }
+    #hint { font-size: 10px; max-width: calc(100% - 28px); left: 8px; bottom: 8px; }
+  }
+  @media (max-width: 520px) {
+    .brand { display: none; }
+    header { justify-content: space-between; }
+    .hud-stats { gap: 8px; font-size: 10px; }
+    .controls button { padding: 4px 6px; }
+  }
+
+  /* Narrow portrait: stats on a slim top row, buttons spread across below (layout, not wrapping) */
+  @media (max-width: 520px) {
+    header { display: grid; grid-template-columns: 1fr; row-gap: 4px; padding: 4px 8px 6px; }
+    .hud-stats { justify-content: space-between; font-size: 11px; }
+    .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 6px; }
+    .controls button { width: 100%; }
+  }
+
+  /* ---------- Relay panel becomes a bottom sheet on small screens ---------- */
+  @media (max-width: 700px), (max-height: 500px) {
+    #node-panel {
+      left: 8px; right: 8px; top: auto; bottom: 8px; width: auto;
+      max-height: 55%; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    }
+    .mod-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .mod-btn .desc { font-size: 9.5px; }
+  }
+  @media (max-height: 500px) and (orientation: landscape) {
+    #node-panel { left: auto; right: 8px; top: 8px; bottom: 8px; width: min(380px, 55%); max-height: none; }
+  }
+  #unit-panel {
+    position: absolute; right: 14px; bottom: 12px; width: 310px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+    padding: 10px; font-size: 11px; display: none; z-index: 15; backdrop-filter: blur(6px);
+  }
+  #unit-panel.open { display: block; }
+  .up-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-weight: 700; letter-spacing: 0.06em; }
+  #up-status { color: var(--muted); font-weight: 400; }
+  .up-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .up-btns button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 7px 8px; text-align: left; min-height: 40px; }
+  .up-btns .k { font-size: 9px; color: var(--muted); }
+  @media (max-width: 700px), (max-height: 500px) {
+    #unit-panel { left: 8px; right: 8px; bottom: 8px; width: auto; padding: 8px; }
+    .up-btns { grid-template-columns: repeat(4, 1fr); gap: 5px; }
+    .up-btns button { padding: 5px 6px; min-height: 44px; font-size: 10px; }
+    .up-btns .k { font-size: 8.5px; }
+  }
+  @media (max-height: 500px) and (orientation: landscape) {
+    #unit-panel { left: auto; right: 8px; width: min(260px, 36%); padding: 6px; }
+    .up-head { margin-bottom: 4px; }
+    .up-btns { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">
+      <h1>NULL VECTOR</h1>
+      <span class="badge">PHASE 2 · GRAPPLE / RICOCHET / MODULES</span>
+    </div>
+    <div class="hud-stats">
+      <div class="stat">FLUX <strong id="flux-val" class="cyan">40</strong></div>
+      <div class="stat"><span class="stat-long">CYAN </span><span class="stat-short cyan">C </span><strong id="cyan-alive" class="cyan">4</strong>/4<span class="stat-long"> · GATE</span><span class="stat-short"> ·</span> <strong id="cyan-gate">100%</strong></div>
+      <div class="stat"><span class="stat-long">AMBER </span><span class="stat-short amber">A </span><strong id="amber-alive" class="amber">4</strong>/4<span class="stat-long"> · GATE</span><span class="stat-short"> ·</span> <strong id="amber-gate">100%</strong></div>
+    </div>
+    <div class="controls">
+      <button id="btn-pause" aria-label="Pause"><span class="btn-long">PAUSE [SPACE]</span><span class="btn-short">❚❚</span></button>
+      <button id="btn-rotate" aria-label="Rotate frame"><span class="btn-long">ROTATE FRAME</span><span class="btn-short">⟳</span></button>
+      <button id="btn-mode" aria-label="Game mode"><span class="btn-long">MODE: VS AI</span><span class="btn-short">AI</span></button>
+      <button id="btn-reset" aria-label="Reset"><span class="btn-long">RESET</span><span class="btn-short">↺</span></button>
+      <button id="btn-fullscreen" aria-label="Full screen" hidden><span class="btn-long">FULL SCREEN</span><span class="btn-short">⛶</span></button>
+    </div>
+  </header>
+
+  <div id="stage-wrap">
+    <canvas id="game"></canvas>
+
+    <div id="node-panel">
+      <h3>
+        <span id="node-title">RELAY NODE</span>
+        <button id="close-panel" style="padding:1px 6px;">✕</button>
+      </h3>
+      <div id="node-status" style="color:var(--muted); margin-bottom:6px;">Neutral</div>
+      <div class="mod-list" id="mod-list"></div>
+    </div>
+
+    <div id="unit-panel">
+      <div class="up-head"><span id="up-title">UNIT</span><span id="up-status"></span></div>
+      <div class="up-btns" id="up-btns"></div>
+    </div>
+
+    <div id="hint">
+      <button class="hint-close" id="hint-close" aria-label="Hide hint">✕</button>
+      <span class="hint-touch"><strong>Touch:</strong> drag from a cyan unit to aim and release to launch (free when docked, 8 Flux mid-drift). Tap a unit to open its command panel (slingshot, grapple-dock, modules). Tap a captured relay to install a modulator.</span>
+      <span class="hint-desktop"><strong>Controls:</strong> Drag from a friendly unit to plot its inertial vector (Free if docked at an Anchor; 8 Flux for mid-drift burn). The dashed preview shows ricochets. Select a unit (click or <strong>1&ndash;4</strong>), then <strong>G</strong> slingshot / release, <strong>F</strong> grapple-dock, <strong>Q</strong>/<strong>E</strong> modules. Click a captured <strong>Relay Node</strong> to install a Modulator.</span>
+    </div>
+
+    <div id="overlay">
+      <h2 id="win-title">VICTORY</h2>
+      <p id="win-reason"></p>
+      <button id="btn-play-again" style="font-size:13px; padding:10px 20px;">PLAY AGAIN</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const WORLD_W = 1000;
+  const WORLD_H = 620;
+  const TEAM_CYAN = 'cyan';
+  const TEAM_AMBER = 'amber';
+  const COLORS = {
+    cyan: '#38BDF8',
+    amber: '#FB923C',
+    neutral: '#64748B',
+    frozen: '#A5F3FC',
+    bg: '#0B0F17'
+  };
+
+  const MODULATORS = [
+    { id: 'none', name: 'Standby', cost: 0, desc: 'No active local effect.' },
+    { id: 'shroud', name: 'Sensor Shroud', cost: 12, desc: 'Obscures enemy vision and hides live trajectories inside this sector.' },
+    { id: 'accel', name: 'Velocity: Accelerate', cost: 10, desc: '+35% drift velocity & launch impulse inside this sector.' },
+    { id: 'dampen', name: 'Velocity: Dampen', cost: 10, desc: '-35% drift velocity to bog down enemy runners.' },
+    { id: 'amp', name: 'Harmonic Amplifier', cost: 14, desc: '+25% Cryo-Flash freeze pressure & breach damage.' },
+    { id: 'suppress', name: 'Harmonic Suppressor', cost: 14, desc: '-25% incoming weapon effectiveness for holding the line.' },
+    { id: 'overclock', name: 'Conduit Overclock', cost: 16, desc: 'Boosts adjacent captured Relay Nodes (+40% radius & stronger effect).' },
+    { id: 'siphon', name: 'Flux Siphon', cost: 8, desc: 'Generates +2.2 extra Flux per second while held.' }
+  ];
+
+  // ---- Phase 2 tuning. Values marked GUESS are not specified in the design notes. ----
+  const GRAPPLE_RANGE = 85;            // GUESS: tether reach beyond anchor + hull radius
+  const TETHER_COST = 2;               // GUESS: notes conflict (3.1 "no propellant" vs 3.5 "tethers consume Flux")
+  const SLING_MAX_SWEEP = Math.PI / 2; // notes: slingshot redirects up to 90 degrees
+  const REEL_SPEED = 170;              // GUESS
+  const RICOCHET_COS = 0.75;           // GUESS: hits more than ~41 deg off the surface normal reflect cleanly
+  const BURN_COST = 8;
+  const MODULES = {
+    barrier:  { name: 'Hardlight Barrier', cost: 10, cd: 14, desc: '12s wall ahead of hull; blocks enemy shots, bounces enemy hulls.' },
+    repulsor: { name: 'Repulsor Pulse',    cost: 8,  cd: 8,  desc: 'Radial shove on every nearby hull, frozen ones included.' },
+    tow:      { name: 'Tow Tether',        cost: 4,  cd: 6,  desc: 'Latch a friendly or frozen hull and drag it. Press again to cut.' },
+    warp:     { name: 'Micro-Warp',        cost: 14, cd: 10, desc: 'Blink forward along current drift, through walls.' }
+  };                                   // GUESS: all costs and cooldowns
+  const LOADOUTS = {                   // GUESS: 2 of the 4 core modules per hull
+    Dart: ['warp', 'tow'],
+    Aegis: ['barrier', 'repulsor'],
+    Vector: ['barrier', 'warp']
+  };
+  const BARRIER_HALF = 46;             // GUESS
+  const BARRIER_LIFE = 12;             // notes: 12 seconds
+  const REPULSOR_R = 130;              // GUESS
+  const TOW_RANGE = 130;               // GUESS
+  const TOW_BREAK = 220;               // GUESS
+  const TOW_LIFE = 12;                 // GUESS
+  const WARP_DIST = 130;               // GUESS
+
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const nodePanel = document.getElementById('node-panel');
+  const nodeTitle = document.getElementById('node-title');
+  const nodeStatus = document.getElementById('node-status');
+  const modListEl = document.getElementById('mod-list');
+
+  let state = null;
+  let paused = false;
+  let frameRotated = false;
+  let vsAI = true;
+  let dragUnit = null;
+  let dragWorldPos = null;
+  let selectedNodeId = null;
+  let selectedUnitId = null;
+  let lastTs = 0;
+
+  function makeInitialState() {
+    const anchors = [
+      { id: 'A1', x: 180, y: 150, r: 18 },
+      { id: 'A2', x: 180, y: 470, r: 18 },
+      { id: 'A3', x: 820, y: 150, r: 18 },
+      { id: 'A4', x: 820, y: 470, r: 18 },
+      { id: 'A5', x: 500, y: 110, r: 16 },
+      { id: 'A6', x: 500, y: 510, r: 16 }
+    ];
+
+    // Phase 2: angled deflector monoliths that open ricochet lanes (GUESS: placement not in notes)
+    const deflectors = [
+      makeSeg(420, 200, Math.PI / 4, 70),
+      makeSeg(420, 420, -Math.PI / 4, 70),
+      makeSeg(580, 200, -Math.PI / 4, 70),
+      makeSeg(580, 420, Math.PI / 4, 70)
+    ];
+
+    const relays = [
+      { id: 'R1', name: 'ALPHA RELAY', x: 340, y: 310, r: 95, coreR: 22, owner: null, capture: 0, mod: 'none', cooldown: 0, links: ['R2'] },
+      { id: 'R2', name: 'NEXUS RELAY', x: 500, y: 310, r: 105, coreR: 24, owner: null, capture: 0, mod: 'none', cooldown: 0, links: ['R1', 'R3'] },
+      { id: 'R3', name: 'OMEGA RELAY', x: 660, y: 310, r: 95, coreR: 22, owner: null, capture: 0, mod: 'none', cooldown: 0, links: ['R2'] }
+    ];
+
+    const gates = {
+      cyan: { team: TEAM_CYAN, x: 52, y: 310, r: 44, shield: 100, hold: 0 },
+      amber: { team: TEAM_AMBER, x: 948, y: 310, r: 44, shield: 100, hold: 0 }
+    };
+
+    const units = [
+      createUnit('C1', TEAM_CYAN, 'Dart', 180, 150, 155, 11, 80, 175, 0.75, 22),
+      createUnit('C2', TEAM_CYAN, 'Aegis', 150, 260, 105, 15, 125, 150, 0.95, 20),
+      createUnit('C3', TEAM_CYAN, 'Vector', 150, 360, 125, 13, 95, 225, 1.05, 28),
+      createUnit('C4', TEAM_CYAN, 'Dart', 180, 470, 155, 11, 80, 175, 0.75, 22),
+
+      createUnit('M1', TEAM_AMBER, 'Dart', 820, 150, 155, 11, 80, 175, 0.75, 22),
+      createUnit('M2', TEAM_AMBER, 'Aegis', 850, 260, 105, 15, 125, 150, 0.95, 20),
+      createUnit('M3', TEAM_AMBER, 'Vector', 850, 360, 125, 13, 95, 225, 1.05, 28),
+      createUnit('M4', TEAM_AMBER, 'Dart', 820, 470, 155, 11, 80, 175, 0.75, 22)
+    ];
+
+    return {
+      time: 0,
+      flux: { cyan: 40, amber: 40 },
+      anchors,
+      deflectors,
+      barriers: [],
+      rings: [],
+      texts: [],
+      relays,
+      gates,
+      units,
+      projectiles: [],
+      particles: [],
+      winner: null,
+      winReason: '',
+      aiTimer: 0.8
+    };
+  }
+
+  function createUnit(id, team, role, x, y, speed, r, maxIntegrity, range, fireInterval, power) {
+    return {
+      id, team, role, x, y, vx: 0, vy: 0, speed, r,
+      integrity: maxIntegrity, maxIntegrity,
+      freeze: 0, maxFreeze: 100,
+      status: 'nominal', // nominal | frozen | shattered
+      range, fireInterval, fireCd: Math.random() * 0.4, power,
+      docked: false, thawTimer: 0,
+      modules: LOADOUTS[role].slice(), moduleCd: {},
+      tether: null, tow: null, lastPing: -1
+    };
+  }
+
+  function makeSeg(cx, cy, ang, len) {
+    const hx = Math.cos(ang) * len / 2;
+    const hy = Math.sin(ang) * len / 2;
+    return { x1: cx - hx, y1: cy - hy, x2: cx + hx, y2: cy + hy };
+  }
+
+  function dist(ax, ay, bx, by) {
+    return Math.hypot(bx - ax, by - ay);
+  }
+
+  function clamp(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v));
+  }
+
+  function isUnitDocked(u) {
+    if (u.status !== 'nominal') return false;
+    if (Math.hypot(u.vx, u.vy) > 10) return false;
+    for (const a of state.anchors) {
+      if (dist(u.x, u.y, a.x, a.y) <= a.r + u.r + 12) return true;
+    }
+    for (const n of state.relays) {
+      if (dist(u.x, u.y, n.x, n.y) <= n.coreR + u.r + 12) return true;
+    }
+    return false;
+  }
+
+  function getRelayBoost(relay) {
+    let boosted = false;
+    for (const linkId of relay.links) {
+      const nb = state.relays.find(r => r.id === linkId);
+      if (nb && nb.owner === relay.owner && relay.owner && nb.mod === 'overclock') {
+        boosted = true;
+      }
+    }
+    return boosted;
+  }
+
+  function getEffectiveRadius(relay) {
+    return relay.r * (getRelayBoost(relay) ? 1.4 : 1.0);
+  }
+
+  function getLocalModifiers(x, y, team) {
+    let speedMult = 1;
+    let dmgOutMult = 1;
+    let dmgInMult = 1;
+    let shroudedForEnemy = false;
+
+    for (const n of state.relays) {
+      if (!n.owner || n.mod === 'none') continue;
+      const rad = getEffectiveRadius(n);
+      if (dist(x, y, n.x, n.y) <= rad) {
+        const boost = getRelayBoost(n) ? 1.35 : 1.0;
+        if (n.mod === 'accel') speedMult *= (1 + 0.35 * boost);
+        if (n.mod === 'dampen') speedMult *= Math.max(0.45, 1 - 0.35 * boost);
+        if (n.mod === 'amp') dmgOutMult *= (1 + 0.25 * boost);
+        if (n.mod === 'suppress') dmgInMult *= Math.max(0.5, 1 - 0.25 * boost);
+        if (n.mod === 'shroud' && n.owner !== team) shroudedForEnemy = true;
+      }
+    }
+    return { speedMult, dmgOutMult, dmgInMult, shroudedForEnemy };
+  }
+
+  function isEnemyShrouded(u, viewerTeam) {
+    if (u.team === viewerTeam) return false;
+    return getLocalModifiers(u.x, u.y, u.team).shroudedForEnemy;
+  }
+
+  function launchUnit(u, targetX, targetY) {
+    if (u.status !== 'nominal' || state.winner) return false;
+    const dx = targetX - u.x;
+    const dy = targetY - u.y;
+    const d = Math.hypot(dx, dy);
+    if (d < 8) return false;
+
+    const freeLaunch = isUnitDocked(u);
+    const burnCost = freeLaunch ? 0 : BURN_COST;
+    if (state.flux[u.team] < burnCost) return false;
+
+    state.flux[u.team] -= burnCost;
+    u.tether = null;
+    const mod = getLocalModifiers(u.x, u.y, u.team);
+    const spd = u.speed * mod.speedMult;
+    u.vx = (dx / d) * spd;
+    u.vy = (dy / d) * spd;
+    u.docked = false;
+
+    spawnBurst(u.x, u.y, COLORS[u.team], 7, 50);
+    return true;
+  }
+
+  function spawnBurst(x, y, color, count, speed) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = (0.3 + Math.random() * 0.7) * speed;
+      state.particles.push({
+        x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+        life: 0.35 + Math.random() * 0.25, maxLife: 0.6, color
+      });
+    }
+  }
+
+  // ================= Phase 2: geometry helpers =================
+  function closestOnSeg(px, py, s) {
+    const dx = s.x2 - s.x1, dy = s.y2 - s.y1;
+    const l2 = dx * dx + dy * dy;
+    const t = l2 ? clamp(((px - s.x1) * dx + (py - s.y1) * dy) / l2, 0, 1) : 0;
+    return { x: s.x1 + t * dx, y: s.y1 + t * dy };
+  }
+
+  function segIntersect(ax, ay, bx, by, s) {
+    const d1x = bx - ax, d1y = by - ay, d2x = s.x2 - s.x1, d2y = s.y2 - s.y1;
+    const den = d1x * d2y - d1y * d2x;
+    if (Math.abs(den) < 1e-9) return false;
+    const t = ((s.x1 - ax) * d2y - (s.y1 - ay) * d2x) / den;
+    const v = ((s.x1 - ax) * d1y - (s.y1 - ay) * d1x) / den;
+    return t >= 0 && t <= 1 && v >= 0 && v <= 1;
+  }
+
+  // Clean mirror reflection off a flat segment. Returns true if the body was reflected.
+  function bounceOffSegment(b, s, thick) {
+    const c = closestOnSeg(b.x, b.y, s);
+    let nx = b.x - c.x, ny = b.y - c.y;
+    let d = Math.hypot(nx, ny);
+    const minD = b.r + thick;
+    if (d >= minD) return false;
+    if (d < 0.001) {
+      const sx = s.x2 - s.x1, sy = s.y2 - s.y1, sl = Math.hypot(sx, sy) || 1;
+      nx = -sy / sl; ny = sx / sl;
+      if (nx * b.vx + ny * b.vy > 0) { nx = -nx; ny = -ny; }
+    } else { nx /= d; ny /= d; }
+    b.x = c.x + nx * minD;
+    b.y = c.y + ny * minD;
+    const vn = b.vx * nx + b.vy * ny;
+    if (vn < 0) {
+      b.vx -= 2 * vn * nx;
+      b.vy -= 2 * vn * ny;
+      return true;
+    }
+    return false;
+  }
+
+  // Arena walls, anchors (ricochet when glancing, soft bounce / dock when head-on),
+  // deflectors and enemy hardlight barriers. Shared by the sim and the trajectory preview.
+  function collideStatics(b, team, canDock) {
+    let any = false, ric = false, docked = false;
+    if (b.x - b.r < 14) { b.x = 14 + b.r; b.vx = Math.abs(b.vx) * 0.92; any = true; }
+    if (b.x + b.r > WORLD_W - 14) { b.x = WORLD_W - 14 - b.r; b.vx = -Math.abs(b.vx) * 0.92; any = true; }
+    if (b.y - b.r < 14) { b.y = 14 + b.r; b.vy = Math.abs(b.vy) * 0.92; any = true; }
+    if (b.y + b.r > WORLD_H - 14) { b.y = WORLD_H - 14 - b.r; b.vy = -Math.abs(b.vy) * 0.92; any = true; }
+
+    for (const a of state.anchors) {
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const d = Math.hypot(dx, dy);
+      const minD = b.r + a.r;
+      if (d < minD && d > 0.001) {
+        const nx = dx / d, ny = dy / d;
+        b.x = a.x + nx * minD;
+        b.y = a.y + ny * minD;
+        const vn = b.vx * nx + b.vy * ny;
+        if (vn < 0) {
+          any = true;
+          const sp = Math.hypot(b.vx, b.vy) || 1;
+          if (-vn / sp < RICOCHET_COS) {
+            // Glancing: clean reflection along the angle of incidence
+            b.vx -= 2 * vn * nx;
+            b.vy -= 2 * vn * ny;
+            ric = true;
+          } else {
+            // Head-on: soft bounce, magnetic capture when slow (Phase 1 behaviour)
+            b.vx -= 1.6 * vn * nx;
+            b.vy -= 1.6 * vn * ny;
+            if (canDock && Math.hypot(b.vx, b.vy) < 42) { b.vx = 0; b.vy = 0; docked = true; }
+          }
+        }
+      }
+    }
+    for (const s of state.deflectors) {
+      if (bounceOffSegment(b, s, 5)) { ric = true; any = true; }
+    }
+    for (const bar of state.barriers) {
+      if (bar.team !== team && bounceOffSegment(b, bar, 3)) { ric = true; any = true; }
+    }
+    return { any, ric, docked };
+  }
+
+  function predictPath(x, y, vx, vy, r, team, seconds) {
+    const b = { x, y, vx, vy, r };
+    const pts = [{ x, y }];
+    const bounces = [];
+    const step = 1 / 60;
+    let docked = false;
+    for (let i = 0, n = Math.ceil(seconds / step); i < n; i++) {
+      b.x += b.vx * step;
+      b.y += b.vy * step;
+      const h = collideStatics(b, team, true);
+      if (h.ric) bounces.push({ x: b.x, y: b.y });
+      if (h.docked) { docked = true; pts.push({ x: b.x, y: b.y }); break; }
+      if (i % 3 === 0 || h.any) pts.push({ x: b.x, y: b.y });
+    }
+    pts.push({ x: b.x, y: b.y });
+    return { pts, bounces, docked };
+  }
+
+  function lineBlocked(x1, y1, x2, y2, team) {
+    if (lineBlockedByAnchor(x1, y1, x2, y2)) return true;
+    for (const s of state.deflectors) if (segIntersect(x1, y1, x2, y2, s)) return true;
+    for (const b of state.barriers) if (b.team !== team && segIntersect(x1, y1, x2, y2, b)) return true;
+    return false;
+  }
+
+  function addText(x, y, txt, color) {
+    state.texts.push({ x, y, txt, color, life: 0.9, maxLife: 0.9 });
+  }
+
+  function ricochetFx(u) {
+    if (state.time - u.lastPing > 0.35) {
+      spawnBurst(u.x, u.y, '#E2E8F0', 6, 55);
+      addText(u.x, u.y - u.r - 8, 'RICOCHET', '#E2E8F0');
+    }
+    u.lastPing = state.time;
+  }
+
+  // ================= Phase 2: magnetic grapple =================
+  function grappleCandidate(u) {
+    if (u.status !== 'nominal') return null;
+    let best = null, bestD = Infinity;
+    for (const a of state.anchors) {
+      const d = dist(u.x, u.y, a.x, a.y);
+      if (d <= a.r + u.r + GRAPPLE_RANGE && d < bestD) { best = a; bestD = d; }
+    }
+    return best;
+  }
+
+  // mode 'sling': orbit the anchor and auto-release after 90 degrees (press again to release early).
+  // mode 'reel': arrest momentum and reel in to dock.
+  function startGrapple(u, mode) {
+    if (u.status !== 'nominal' || state.winner) return false;
+    if (u.tether) {
+      if (mode === 'sling') { releaseTether(u); return true; }
+      if (u.tether.mode === 'sling') {
+        u.tether = { anchorId: u.tether.anchorId, mode: 'reel' };
+        u.vx = 0; u.vy = 0;
+        addText(u.x, u.y - u.r - 8, 'ARREST', COLORS[u.team]);
+        return true;
+      }
+      return false;
+    }
+    const sp = Math.hypot(u.vx, u.vy);
+    if (mode === 'sling' && sp < 20) return false;
+    if (mode === 'reel' && isUnitDocked(u)) return false;
+    const a = grappleCandidate(u);
+    if (!a || state.flux[u.team] < TETHER_COST) return false;
+    state.flux[u.team] -= TETHER_COST;
+    u.docked = false;
+    if (mode === 'reel') {
+      u.tether = { anchorId: a.id, mode: 'reel' };
+      u.vx = 0; u.vy = 0;
+      addText(u.x, u.y - u.r - 8, 'ARREST', COLORS[u.team]);
+      return true;
+    }
+    const rx = u.x - a.x, ry = u.y - a.y;
+    const radius = Math.max(a.r + u.r + 4, Math.hypot(rx, ry));
+    const cross = rx * u.vy - ry * u.vx;
+    u.tether = {
+      anchorId: a.id, mode: 'sling', radius, angle: Math.atan2(ry, rx),
+      dir: cross >= 0 ? 1 : -1, speed: sp, swept: 0
+    };
+    addText(u.x, u.y - u.r - 8, 'SLINGSHOT', COLORS[u.team]);
+    return true;
+  }
+
+  function releaseTether(u) {
+    u.tether = null;
+    spawnBurst(u.x, u.y, COLORS[u.team], 5, 40);
+  }
+
+  function stepTether(u, dt, speedMult) {
+    const t = u.tether;
+    const a = state.anchors.find(x => x.id === t.anchorId);
+    if (!a) { u.tether = null; return; }
+    if (t.mode === 'reel') {
+      const dx = a.x - u.x, dy = a.y - u.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const target = a.r + u.r + 2;
+      const step = REEL_SPEED * dt;
+      u.vx = 0; u.vy = 0;
+      if (d - step <= target) {
+        u.x = a.x - (dx / d) * target;
+        u.y = a.y - (dy / d) * target;
+        u.docked = true;
+        u.tether = null;
+        spawnBurst(u.x, u.y, COLORS[u.team], 6, 35);
+      } else {
+        u.x += (dx / d) * step;
+        u.y += (dy / d) * step;
+      }
+      return;
+    }
+    let dAng = t.dir * t.speed * speedMult / t.radius * dt;
+    let done = false;
+    if (t.swept + Math.abs(dAng) >= SLING_MAX_SWEEP) {
+      dAng = t.dir * (SLING_MAX_SWEEP - t.swept);
+      done = true;
+    }
+    t.angle += dAng;
+    t.swept += Math.abs(dAng);
+    u.x = a.x + Math.cos(t.angle) * t.radius;
+    u.y = a.y + Math.sin(t.angle) * t.radius;
+    u.vx = -Math.sin(t.angle) * t.dir * t.speed;
+    u.vy = Math.cos(t.angle) * t.dir * t.speed;
+    if (done) releaseTether(u);
+  }
+
+  // ================= Phase 2: tactical modules =================
+  function moduleBlocked(u, key) {
+    const m = MODULES[key];
+    if (u.status !== 'nominal' || state.winner) return 'offline';
+    if (key === 'tow' && u.tow) return null; // cutting is always allowed
+    if ((u.moduleCd[key] || 0) > 0) return 'cooldown';
+    if (state.flux[u.team] < m.cost) return 'flux';
+    if (key === 'warp' && Math.hypot(u.vx, u.vy) < 10) return 'needs drift';
+    if (key === 'tow' && !towCandidate(u)) return 'no target';
+    return null;
+  }
+
+  function useModule(u, idx) {
+    const key = u.modules[idx];
+    if (!key || moduleBlocked(u, key)) return false;
+    if (key === 'tow' && u.tow) {
+      u.tow = null;
+      addText(u.x, u.y - u.r - 8, 'TETHER CUT', '#94A3B8');
+      return true;
+    }
+    let ok = false;
+    if (key === 'barrier') ok = doBarrier(u);
+    else if (key === 'repulsor') ok = doRepulsor(u);
+    else if (key === 'tow') ok = doTow(u);
+    else if (key === 'warp') ok = doWarp(u);
+    if (ok) {
+      state.flux[u.team] -= MODULES[key].cost;
+      u.moduleCd[key] = MODULES[key].cd;
+    }
+    return ok;
+  }
+
+  function nearestEnemy(u) {
+    let best = null, bd = Infinity;
+    for (const e of state.units) {
+      if (e.team === u.team || e.status === 'shattered') continue;
+      const d = dist(u.x, u.y, e.x, e.y);
+      if (d < bd) { bd = d; best = e; }
+    }
+    return best ? { unit: best, d: bd } : null;
+  }
+
+  function doBarrier(u) {
+    // GUESS: notes say "along the current drift vector". Read here as a stationary wall
+    // set across the drift line just ahead of the hull; friendly hulls and shots pass through.
+    let dx, dy;
+    const sp = Math.hypot(u.vx, u.vy);
+    if (sp > 10) { dx = u.vx / sp; dy = u.vy / sp; }
+    else {
+      const ne = nearestEnemy(u);
+      const g = u.team === TEAM_CYAN ? state.gates.amber : state.gates.cyan;
+      const tx = ne ? ne.unit.x : g.x, ty = ne ? ne.unit.y : g.y;
+      const d = Math.hypot(tx - u.x, ty - u.y) || 1;
+      dx = (tx - u.x) / d; dy = (ty - u.y) / d;
+    }
+    const cx = u.x + dx * (u.r + 24), cy = u.y + dy * (u.r + 24);
+    const px = -dy, py = dx;
+    state.barriers.push({
+      team: u.team,
+      x1: cx + px * BARRIER_HALF, y1: cy + py * BARRIER_HALF,
+      x2: cx - px * BARRIER_HALF, y2: cy - py * BARRIER_HALF,
+      life: BARRIER_LIFE, maxLife: BARRIER_LIFE
+    });
+    addText(cx, cy - 10, 'BARRIER', COLORS[u.team]);
+    return true;
+  }
+
+  function doRepulsor(u) {
+    state.rings.push({ x: u.x, y: u.y, r: 0, maxR: REPULSOR_R, life: 0.45, maxLife: 0.45, color: COLORS[u.team] });
+    for (const o of state.units) {
+      if (o === u || o.status === 'shattered') continue;
+      const d = dist(u.x, u.y, o.x, o.y);
+      if (d > REPULSOR_R || d < 0.001) continue;
+      const nx = (o.x - u.x) / d, ny = (o.y - u.y) / d;
+      const imp = 80 + 220 * (1 - d / REPULSOR_R); // GUESS
+      o.vx += nx * imp;
+      o.vy += ny * imp;
+      o.tether = null;
+      o.docked = false;
+    }
+    addText(u.x, u.y - u.r - 8, 'REPULSE', COLORS[u.team]);
+    return true;
+  }
+
+  function isTowed(o) {
+    return state.units.some(t => t.tow && t.tow.targetId === o.id);
+  }
+
+  function towCandidate(u) {
+    let best = null, bestScore = Infinity;
+    for (const o of state.units) {
+      if (o === u || o.status === 'shattered') continue;
+      if (o.team !== u.team && o.status !== 'frozen') continue;
+      if (o.tow && o.tow.targetId === u.id) continue;
+      if (isTowed(o)) continue;
+      const d = dist(u.x, u.y, o.x, o.y);
+      if (d > TOW_RANGE) continue;
+      const score = d - (o.status === 'frozen' ? 1000 : 0); // prefer frozen hulls
+      if (score < bestScore) { bestScore = score; best = o; }
+    }
+    return best;
+  }
+
+  function doTow(u) {
+    const o = towCandidate(u);
+    if (!o) return false;
+    u.tow = { targetId: o.id, life: TOW_LIFE };
+    addText(u.x, u.y - u.r - 8, 'TOW', COLORS[u.team]);
+    return true;
+  }
+
+  function isTowedByAlly(o) {
+    return state.units.some(t => t.tow && t.tow.targetId === o.id && t.team === o.team);
+  }
+
+  function doWarp(u) {
+    const sp = Math.hypot(u.vx, u.vy);
+    if (sp < 10) return false;
+    const dx = u.vx / sp, dy = u.vy / sp;
+    for (let dd = WARP_DIST; dd >= 30; dd -= 10) {
+      const nx = u.x + dx * dd, ny = u.y + dy * dd;
+      if (nx - u.r < 14 || nx + u.r > WORLD_W - 14 || ny - u.r < 14 || ny + u.r > WORLD_H - 14) continue;
+      if (state.anchors.some(a => dist(nx, ny, a.x, a.y) < a.r + u.r + 2)) continue;
+      if (state.units.some(o => o !== u && o.status !== 'shattered' && dist(nx, ny, o.x, o.y) < o.r + u.r + 2)) continue;
+      spawnBurst(u.x, u.y, COLORS[u.team], 8, 60);
+      u.x = nx; u.y = ny;
+      u.tether = null;
+      spawnBurst(u.x, u.y, COLORS[u.team], 10, 70);
+      addText(u.x, u.y - u.r - 8, 'WARP', COLORS[u.team]);
+      return true;
+    }
+    return false;
+  }
+
+  function aiPhase2(aiUnits) {
+    // GUESS: simple heuristics so the AI exercises the new systems
+    for (const au of aiUnits) {
+      const sp = Math.hypot(au.vx, au.vy);
+      const ne = nearestEnemy(au);
+      for (let i = 0; i < au.modules.length; i++) {
+        const key = au.modules[i];
+        if (moduleBlocked(au, key) || Math.random() < 0.4) continue;
+        let want = false;
+        if (key === 'repulsor') want = ne && ne.d < 110;
+        else if (key === 'barrier') want = ne && ne.d < 220;
+        else if (key === 'warp') want = sp > 40 && au.vx < 0 && state.flux[au.team] > 30;
+        else if (key === 'tow') want = !au.tow && towCandidate(au) && towCandidate(au).status === 'frozen';
+        if (want) useModule(au, i);
+      }
+      if (!au.tether && sp > 40 && Math.random() < 0.3 && grappleCandidate(au)) startGrapple(au, 'sling');
+    }
+  }
+
+  function applyModulator(relayId, modId) {
+    const n = state.relays.find(r => r.id === relayId);
+    if (!n || !n.owner || n.cooldown > 0) return;
+    if (n.owner !== TEAM_CYAN && vsAI) return;
+    const mod = MODULATORS.find(m => m.id === modId);
+    if (!mod || n.mod === modId) return;
+    if (state.flux[n.owner] < mod.cost) return;
+
+    state.flux[n.owner] -= mod.cost;
+    n.mod = modId;
+    n.cooldown = 6.0;
+    spawnBurst(n.x, n.y, COLORS[n.owner], 14, 75);
+    renderNodePanel();
+  }
+
+  function update(dt) {
+    if (paused || state.winner) return;
+    state.time += dt;
+
+    // Passive Flux income
+    state.flux.cyan = Math.min(120, state.flux.cyan + dt * 2.2);
+    state.flux.amber = Math.min(120, state.flux.amber + dt * 2.2);
+
+    // Relay Node updates
+    for (const n of state.relays) {
+      if (n.cooldown > 0) n.cooldown = Math.max(0, n.cooldown - dt);
+
+      let cyanPresence = 0;
+      let amberPresence = 0;
+      for (const u of state.units) {
+        if (u.status !== 'nominal') continue;
+        if (dist(u.x, u.y, n.x, n.y) <= n.r * 0.72) {
+          const w = u.role === 'Aegis' ? 1.5 : 1.0;
+          if (u.team === TEAM_CYAN) cyanPresence += w;
+          else amberPresence += w;
+        }
+      }
+
+      if (cyanPresence > amberPresence) {
+        n.capture = clamp(n.capture + (cyanPresence - amberPresence) * dt * 28, -100, 100);
+      } else if (amberPresence > cyanPresence) {
+        n.capture = clamp(n.capture - (amberPresence - cyanPresence) * dt * 28, -100, 100);
+      }
+
+      const prevOwner = n.owner;
+      if (n.capture >= 100) n.owner = TEAM_CYAN;
+      else if (n.capture <= -100) n.owner = TEAM_AMBER;
+      else if (n.owner === TEAM_CYAN && n.capture < 25) n.owner = null;
+      else if (n.owner === TEAM_AMBER && n.capture > -25) n.owner = null;
+
+      if (n.owner !== prevOwner) {
+        n.mod = 'none';
+        n.cooldown = 0;
+        if (n.owner) spawnBurst(n.x, n.y, COLORS[n.owner], 16, 85);
+        if (selectedNodeId === n.id) renderNodePanel();
+      }
+
+      if (n.owner && n.mod === 'siphon') {
+        const boost = getRelayBoost(n) ? 1.5 : 1.0;
+        state.flux[n.owner] = Math.min(120, state.flux[n.owner] + dt * 2.2 * boost);
+      }
+    }
+
+    // Corridor Dominance weakens opposing Gate shield
+    const cyanNodes = state.relays.filter(r => r.owner === TEAM_CYAN).length;
+    const amberNodes = state.relays.filter(r => r.owner === TEAM_AMBER).length;
+    if (cyanNodes >= 2) {
+      state.gates.amber.shield = Math.max(0, state.gates.amber.shield - dt * (cyanNodes === 3 ? 6.5 : 2.0));
+    }
+    if (amberNodes >= 2) {
+      state.gates.cyan.shield = Math.max(0, state.gates.cyan.shield - dt * (amberNodes === 3 ? 6.5 : 2.0));
+    }
+
+    // Units movement & physics
+    for (const u of state.units) {
+      if (u.status === 'shattered') continue;
+
+      const mod = getLocalModifiers(u.x, u.y, u.team);
+      for (const k in u.moduleCd) u.moduleCd[k] = Math.max(0, u.moduleCd[k] - dt);
+      if (u.tether && u.status !== 'nominal') u.tether = null;
+      if (u.tether) {
+        stepTether(u, dt, mod.speedMult);
+      } else {
+        u.x += u.vx * dt * mod.speedMult;
+        u.y += u.vy * dt * mod.speedMult;
+      }
+
+      // Walls, anchors (ricochet / dock), deflectors, enemy barriers
+      const hitS = collideStatics(u, u.team, u.status === 'nominal');
+      if (hitS.docked) u.docked = true;
+      if (hitS.ric) ricochetFx(u);
+      if (hitS.any && u.tether && u.tether.mode === 'sling') u.tether = null;
+
+      // Freeze auto-thaw slowly after 7s if not taking fire
+      if (u.status === 'frozen') {
+        u.vx *= Math.pow(0.92, dt * 6);
+        u.vy *= Math.pow(0.92, dt * 6);
+        u.thawTimer += dt * (isTowedByAlly(u) ? 2 : 1); // GUESS: towing a frozen ally thaws it 2x faster
+        if (u.thawTimer >= 8.5) {
+          u.status = 'nominal';
+          u.freeze = 25;
+          u.thawTimer = 0;
+          spawnBurst(u.x, u.y, COLORS[u.team], 8, 45);
+        }
+      } else {
+        u.freeze = Math.max(0, u.freeze - dt * 6);
+      }
+
+      // Auto-fire Cryo-Flash
+      if (u.status === 'nominal') {
+        u.fireCd -= dt;
+        if (u.fireCd <= 0) {
+          const target = findTarget(u);
+          if (target) {
+            u.fireCd = u.fireInterval;
+            const dx = target.x - u.x;
+            const dy = target.y - u.y;
+            const d = Math.hypot(dx, dy);
+            state.projectiles.push({
+              x: u.x + (dx / d) * (u.r + 3),
+              y: u.y + (dy / d) * (u.r + 3),
+              vx: (dx / d) * 340,
+              vy: (dy / d) * 340,
+              team: u.team,
+              power: u.power * mod.dmgOutMult,
+              life: 1.2
+            });
+          } else {
+            u.fireCd = 0.15;
+          }
+        }
+      }
+    }
+
+    // Unit-to-unit elastic collision (allows pushing frozen hulls as shields!)
+    for (let i = 0; i < state.units.length; i++) {
+      for (let j = i + 1; j < state.units.length; j++) {
+        const a = state.units[i];
+        const b = state.units[j];
+        if (a.status === 'shattered' || b.status === 'shattered') continue;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const d = Math.hypot(dx, dy);
+        const minD = a.r + b.r;
+        if (d < minD && d > 0.001) {
+          const nx = dx / d;
+          const ny = dy / d;
+          const overlap = (minD - d) * 0.5;
+          a.x -= nx * overlap; a.y -= ny * overlap;
+          b.x += nx * overlap; b.y += ny * overlap;
+          const rvx = b.vx - a.vx;
+          const rvy = b.vy - a.vy;
+          const velAlong = rvx * nx + rvy * ny;
+          if (velAlong < 0) {
+            const jImp = -0.92 * velAlong;
+            a.vx -= jImp * nx; a.vy -= jImp * ny;
+            b.vx += jImp * nx; b.vy += jImp * ny;
+          }
+        }
+      }
+    }
+
+    // Phase 2: tow tethers (rope constraint after collisions)
+    for (const u of state.units) {
+      if (!u.tow) continue;
+      const t = state.units.find(o => o.id === u.tow.targetId);
+      u.tow.life -= dt;
+      if (!t || t.status === 'shattered' || u.status !== 'nominal' || u.tow.life <= 0) { u.tow = null; continue; }
+      const d = dist(u.x, u.y, t.x, t.y);
+      if (d > TOW_BREAK) { u.tow = null; addText(u.x, u.y - 18, 'TETHER SNAP', '#94A3B8'); continue; }
+      const L = u.r + t.r + 16;
+      if (d > L) {
+        const nx = (t.x - u.x) / d, ny = (t.y - u.y) / d;
+        t.x = u.x + nx * L;
+        t.y = u.y + ny * L;
+        t.vx = u.vx;
+        t.vy = u.vy;
+        t.tether = null;
+        t.docked = false;
+      }
+    }
+    for (let i = state.barriers.length - 1; i >= 0; i--) {
+      state.barriers[i].life -= dt;
+      if (state.barriers[i].life <= 0) state.barriers.splice(i, 1);
+    }
+    for (let i = state.rings.length - 1; i >= 0; i--) {
+      const rg = state.rings[i];
+      rg.life -= dt;
+      rg.r = rg.maxR * (1 - Math.max(0, rg.life) / rg.maxLife);
+      if (rg.life <= 0) state.rings.splice(i, 1);
+    }
+    for (let i = state.texts.length - 1; i >= 0; i--) {
+      const tx = state.texts[i];
+      tx.life -= dt;
+      tx.y -= dt * 22;
+      if (tx.life <= 0) state.texts.splice(i, 1);
+    }
+
+    // Projectiles
+    for (let i = state.projectiles.length - 1; i >= 0; i--) {
+      const p = state.projectiles[i];
+      const px0 = p.x, py0 = p.y;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0 || p.x < 0 || p.x > WORLD_W || p.y < 0 || p.y > WORLD_H) {
+        state.projectiles.splice(i, 1);
+        continue;
+      }
+
+      // Blocked by anchors
+      let hit = false;
+      for (const a of state.anchors) {
+        if (dist(p.x, p.y, a.x, a.y) <= a.r) {
+          spawnBurst(p.x, p.y, '#94A3B8', 4, 45);
+          hit = true;
+          break;
+        }
+      }
+      if (hit) { state.projectiles.splice(i, 1); continue; }
+
+      // Blocked by deflectors and enemy hardlight barriers
+      for (const s of state.deflectors) {
+        if (segIntersect(px0, py0, p.x, p.y, s)) { spawnBurst(p.x, p.y, '#CBD5E1', 4, 45); hit = true; break; }
+      }
+      if (!hit) {
+        for (const b of state.barriers) {
+          if (b.team !== p.team && segIntersect(px0, py0, p.x, p.y, b)) { spawnBurst(p.x, p.y, COLORS[b.team], 5, 50); hit = true; break; }
+        }
+      }
+      if (hit) { state.projectiles.splice(i, 1); continue; }
+
+      // Hit units (frozen hulls block shots as cover!)
+      for (const u of state.units) {
+        if (u.status === 'shattered' || u.team === p.team) continue;
+        if (dist(p.x, p.y, u.x, u.y) <= u.r + 3) {
+          const mod = getLocalModifiers(u.x, u.y, u.team);
+          const effective = p.power * mod.dmgInMult;
+          if (u.status === 'nominal') {
+            u.freeze += effective * 1.45;
+            u.integrity -= effective * 0.25;
+            if (u.freeze >= u.maxFreeze) {
+              u.status = 'frozen';
+              u.thawTimer = 0;
+              spawnBurst(u.x, u.y, COLORS.frozen, 12, 65);
+            }
+          } else if (u.status === 'frozen') {
+            u.integrity -= effective * 1.25;
+            u.thawTimer = 0;
+            spawnBurst(p.x, p.y, COLORS.frozen, 5, 45);
+          }
+          if (u.integrity <= 0) {
+            u.status = 'shattered';
+            u.integrity = 0;
+            spawnBurst(u.x, u.y, COLORS[u.team], 22, 110);
+          }
+          hit = true;
+          break;
+        }
+      }
+      if (hit) state.projectiles.splice(i, 1);
+    }
+
+    // Particles
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const pt = state.particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.life -= dt;
+      if (pt.life <= 0) state.particles.splice(i, 1);
+    }
+
+    // Check Gate Breach & Elimination Win Conditions
+    checkVictory(dt);
+
+    // Simple AI commander
+    if (vsAI) {
+      state.aiTimer -= dt;
+      if (state.aiTimer <= 0) {
+        state.aiTimer = 1.6 + Math.random() * 1.1;
+        runAI();
+      }
+    }
+
+    updateHUD();
+  }
+
+  function findTarget(u) {
+    let best = null;
+    let bestDist = u.range;
+    for (const e of state.units) {
+      if (e.team === u.team || e.status === 'shattered') continue;
+      if (isEnemyShrouded(e, u.team) && dist(u.x, u.y, e.x, e.y) > 95) continue;
+      const d = dist(u.x, u.y, e.x, e.y);
+      if (d <= bestDist && !lineBlocked(u.x, u.y, e.x, e.y, u.team)) {
+        bestDist = d;
+        best = e;
+      }
+    }
+    return best;
+  }
+
+  function lineBlockedByAnchor(x1, y1, x2, y2) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len2 = dx * dx + dy * dy;
+    if (len2 === 0) return false;
+    for (const a of state.anchors) {
+      const t = clamp(((a.x - x1) * dx + (a.y - y1) * dy) / len2, 0, 1);
+      const px = x1 + t * dx;
+      const py = y1 + t * dy;
+      if (dist(px, py, a.x, a.y) < a.r - 2) return true;
+    }
+    return false;
+  }
+
+  function checkVictory(dt) {
+    const cyanNominal = state.units.filter(u => u.team === TEAM_CYAN && u.status === 'nominal');
+    const amberNominal = state.units.filter(u => u.team === TEAM_AMBER && u.status === 'nominal');
+
+    if (amberNominal.length === 0) {
+      endGame(TEAM_CYAN, 'Elimination — All opposing units frozen or shattered.');
+      return;
+    }
+    if (cyanNominal.length === 0) {
+      endGame(TEAM_AMBER, 'Elimination — All opposing units frozen or shattered.');
+      return;
+    }
+
+    // Gate Breach (2 unfrozen units inside opposing Gate)
+    const cyanInAmber = cyanNominal.filter(u => dist(u.x, u.y, state.gates.amber.x, state.gates.amber.y) <= state.gates.amber.r + u.r).length;
+    const amberInCyan = amberNominal.filter(u => dist(u.x, u.y, state.gates.cyan.x, state.gates.cyan.y) <= state.gates.cyan.r + u.r).length;
+
+    if (cyanInAmber >= 2) {
+      state.gates.amber.hold += dt * (state.gates.amber.shield <= 0 ? 75 : 40);
+      if (state.gates.amber.hold >= 100) endGame(TEAM_CYAN, 'Gate Breach — Two unfrozen units locked the enemy Vector Gate.');
+    } else {
+      state.gates.amber.hold = Math.max(0, state.gates.amber.hold - dt * 20);
+    }
+
+    if (amberInCyan >= 2) {
+      state.gates.cyan.hold += dt * (state.gates.cyan.shield <= 0 ? 75 : 40);
+      if (state.gates.cyan.hold >= 100) endGame(TEAM_AMBER, 'Gate Breach — Two unfrozen units locked your Vector Gate.');
+    } else {
+      state.gates.cyan.hold = Math.max(0, state.gates.cyan.hold - dt * 20);
+    }
+  }
+
+  function endGame(team, reason) {
+    state.winner = team;
+    state.winReason = reason;
+    const overlay = document.getElementById('overlay');
+    const title = document.getElementById('win-title');
+    title.textContent = team === TEAM_CYAN ? 'CYAN VICTORY' : 'AMBER VICTORY';
+    title.style.color = COLORS[team];
+    document.getElementById('win-reason').textContent = reason;
+    overlay.classList.add('open');
+  }
+
+  function runAI() {
+    const aiUnits = state.units.filter(u => u.team === TEAM_AMBER && u.status === 'nominal');
+    if (aiUnits.length === 0) return;
+
+    // Configure captured relays tactically
+    for (const n of state.relays) {
+      if (n.owner === TEAM_AMBER && n.mod === 'none' && n.cooldown <= 0 && state.flux.amber >= 18) {
+        const pick = n.id === 'R3' ? 'overclock' : (n.id === 'R2' ? 'suppress' : 'amp');
+        const m = MODULATORS.find(x => x.id === pick);
+        if (state.flux.amber >= m.cost) {
+          state.flux.amber -= m.cost;
+          n.mod = pick;
+          n.cooldown = 6.0;
+        }
+      }
+    }
+
+    // Move an AI unit toward an unowned relay or enemy gate
+    const u = aiUnits[Math.floor(Math.random() * aiUnits.length)];
+    const targetRelay = state.relays.find(r => r.owner !== TEAM_AMBER);
+    const dest = targetRelay ? { x: targetRelay.x + (Math.random() - 0.5) * 40, y: targetRelay.y + (Math.random() - 0.5) * 40 }
+                             : { x: state.gates.cyan.x, y: state.gates.cyan.y };
+
+    if (isUnitDocked(u) || state.flux.amber >= 16) {
+      launchUnit(u, dest.x, dest.y);
+    }
+
+    aiPhase2(aiUnits);
+  }
+
+  function updateHUD() {
+    document.getElementById('flux-val').textContent = Math.floor(state.flux.cyan);
+    document.getElementById('cyan-alive').textContent = state.units.filter(u => u.team === TEAM_CYAN && u.status !== 'shattered').length;
+    document.getElementById('amber-alive').textContent = state.units.filter(u => u.team === TEAM_AMBER && u.status !== 'shattered').length;
+    document.getElementById('cyan-gate').textContent = Math.ceil(state.gates.cyan.shield) + '%';
+    document.getElementById('amber-gate').textContent = Math.ceil(state.gates.amber.shield) + '%';
+  }
+
+  // Coordinate mapping with optional frame rotation ("The Gate Is Down")
+  function getTransform() {
+    const dpr = window.devicePixelRatio || 1;
+    const cw = canvas.width / dpr;
+    const ch = canvas.height / dpr;
+    const pad = Math.min(cw, ch) < 500 ? 6 : 16;
+    // Portrait screens: turn the arena 90 deg so its long axis runs down the screen.
+    const rot = isViewRotated(cw, ch);
+    const scaleX = (cw - pad * 2) / (rot ? WORLD_H : WORLD_W);
+    const scaleY = (ch - pad * 2) / (rot ? WORLD_W : WORLD_H);
+    const scale = Math.min(scaleX, scaleY);
+    return { cw, ch, scale, rot, cx: cw / 2, cy: ch / 2 };
+  }
+
+  function isViewRotated(cw, ch) {
+    const portrait = ch > cw * 1.05;
+    return portrait !== frameRotated;
+  }
+
+  function screenToWorld(sx, sy) {
+    const t = getTransform();
+    let dx = (sx - t.cx) / t.scale;
+    let dy = (sy - t.cy) / t.scale;
+    if (t.rot) {
+      // Rotate -90 deg back to world space
+      const wx = dy + WORLD_W / 2;
+      const wy = -dx + WORLD_H / 2;
+      return { x: wx, y: wy };
+    }
+    return { x: dx + WORLD_W / 2, y: dy + WORLD_H / 2 };
+  }
+
+  // When the arena is turned for portrait, draw labels upright instead of sideways.
+  let uprightText = false;
+  const rawFillText = ctx.fillText.bind(ctx);
+  ctx.fillText = (text, x, y, maxW) => {
+    if (!uprightText) return maxW === undefined ? rawFillText(text, x, y) : rawFillText(text, x, y, maxW);
+    ctx.save();
+    ctx.translate(x, y - 3);
+    ctx.rotate(-Math.PI / 2);
+    maxW === undefined ? rawFillText(text, 0, 3) : rawFillText(text, 0, 3, maxW);
+    ctx.restore();
+  };
+
+  function render() {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    if (canvas.width !== Math.floor(rect.width * dpr) || canvas.height !== Math.floor(rect.height * dpr)) {
+      canvas.width = Math.floor(rect.width * dpr);
+      canvas.height = Math.floor(rect.height * dpr);
+    }
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = COLORS.bg;
+    ctx.fillRect(0, 0, rect.width, rect.height);
+
+    const t = getTransform();
+    ctx.save();
+    ctx.translate(t.cx, t.cy);
+    ctx.scale(t.scale, t.scale);
+    if (t.rot) ctx.rotate(Math.PI / 2);
+    uprightText = t.rot;
+    ctx.translate(-WORLD_W / 2, -WORLD_H / 2);
+
+    // Subtle tactical grid
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= WORLD_W; x += 50) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, WORLD_H); ctx.stroke();
+    }
+    for (let y = 0; y <= WORLD_H; y += 50) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(WORLD_W, y); ctx.stroke();
+    }
+
+    // Arena boundary
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(14, 14, WORLD_W - 28, WORLD_H - 28);
+
+    // Conduit Links between Relay Nodes
+    for (const n of state.relays) {
+      for (const linkId of n.links) {
+        if (linkId <= n.id) continue;
+        const nb = state.relays.find(r => r.id === linkId);
+        if (!nb) continue;
+        const overclock = (n.owner && n.owner === nb.owner && (n.mod === 'overclock' || nb.mod === 'overclock'));
+        ctx.strokeStyle = overclock ? COLORS[n.owner] : 'rgba(148, 163, 184, 0.22)';
+        ctx.lineWidth = overclock ? 3.5 : 1.5;
+        ctx.setLineDash(overclock ? [] : [6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(n.x, n.y);
+        ctx.lineTo(nb.x, nb.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+
+    // Relay Node zones & cores
+    for (const n of state.relays) {
+      const effR = getEffectiveRadius(n);
+      const col = n.owner ? COLORS[n.owner] : COLORS.neutral;
+
+      // Zone aura
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, effR, 0, Math.PI * 2);
+      ctx.fillStyle = n.mod === 'shroud' ? 'rgba(15, 23, 42, 0.55)'
+                    : n.mod === 'amp' ? 'rgba(248, 113, 113, 0.08)'
+                    : n.mod === 'suppress' ? 'rgba(52, 211, 153, 0.08)'
+                    : n.mod === 'accel' ? 'rgba(56, 189, 248, 0.08)'
+                    : n.mod === 'dampen' ? 'rgba(167, 139, 250, 0.08)'
+                    : 'rgba(148, 163, 184, 0.04)';
+      ctx.fill();
+      ctx.strokeStyle = col;
+      ctx.globalAlpha = n.id === selectedNodeId ? 0.9 : 0.35;
+      ctx.lineWidth = n.id === selectedNodeId ? 2.5 : 1.25;
+      ctx.setLineDash(n.mod === 'shroud' ? [4, 5] : []);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+
+      // Core node
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, n.coreR, 0, Math.PI * 2);
+      ctx.fillStyle = '#0F172A';
+      ctx.fill();
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Capture progress arc
+      if (Math.abs(n.capture) > 1) {
+        const frac = Math.abs(n.capture) / 100;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, n.coreR + 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+        ctx.strokeStyle = n.capture > 0 ? COLORS.cyan : COLORS.amber;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+
+      // Labels
+      ctx.fillStyle = '#E2E8F0';
+      ctx.font = 'bold 9px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(n.id, n.x, n.y + 3);
+      if (n.mod !== 'none') {
+        ctx.fillStyle = col;
+        ctx.font = '9px monospace';
+        ctx.fillText(n.mod.toUpperCase(), n.x, n.y + n.coreR + 18);
+      }
+    }
+
+    // Vector Gates
+    for (const g of [state.gates.cyan, state.gates.amber]) {
+      const col = COLORS[g.team];
+      ctx.beginPath();
+      ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2);
+      ctx.fillStyle = g.team === TEAM_CYAN ? 'rgba(56, 189, 248, 0.09)' : 'rgba(251, 146, 60, 0.09)';
+      ctx.fill();
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Polarity shield bar
+      if (g.shield > 0) {
+        const sx = g.team === TEAM_CYAN ? g.x + g.r + 6 : g.x - g.r - 6;
+        const h = (g.shield / 100) * 58;
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(sx, g.y - h / 2);
+        ctx.lineTo(sx, g.y + h / 2);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = col;
+      ctx.font = 'bold 10px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('GATE', g.x, g.y + 3);
+    }
+
+    // Anchor Nodes
+    for (const a of state.anchors) {
+      ctx.beginPath();
+      ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+      ctx.fillStyle = '#1E293B';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+    // Deflector monoliths
+    ctx.lineCap = 'round';
+    for (const s of state.deflectors) {
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.moveTo(s.x1, s.y1); ctx.lineTo(s.x2, s.y2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(203, 213, 225, 0.65)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(s.x1, s.y1); ctx.lineTo(s.x2, s.y2); ctx.stroke();
+    }
+
+    // Hardlight barriers
+    for (const b of state.barriers) {
+      const fade = Math.min(1, b.life / 1.5);
+      ctx.globalAlpha = 0.25 * fade;
+      ctx.strokeStyle = COLORS[b.team];
+      ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
+      ctx.globalAlpha = 0.95 * fade;
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    ctx.lineCap = 'butt';
+
+    // Repulsor shockwaves
+    for (const rg of state.rings) {
+      ctx.globalAlpha = Math.max(0, rg.life / rg.maxLife);
+      ctx.strokeStyle = rg.color;
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    // Grapple and tow tethers
+    for (const u of state.units) {
+      if (u.status === 'shattered') continue;
+      if (u.tether) {
+        const a = state.anchors.find(x => x.id === u.tether.anchorId);
+        if (a) {
+          ctx.strokeStyle = COLORS[u.team];
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath(); ctx.moveTo(u.x, u.y); ctx.lineTo(a.x, a.y); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+      if (u.tow) {
+        const t = state.units.find(o => o.id === u.tow.targetId);
+        if (t) {
+          ctx.strokeStyle = COLORS[u.team];
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(u.x, u.y); ctx.lineTo(t.x, t.y); ctx.stroke();
+        }
+      }
+    }
+
+    // Grapple target hint for the selected unit
+    const selU = state.units.find(x => x.id === selectedUnitId);
+    if (selU && selU.status === 'nominal' && !selU.tether) {
+      const ga = grappleCandidate(selU);
+      if (ga) {
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.7)';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([2, 4]);
+        ctx.beginPath(); ctx.arc(ga.x, ga.y, ga.r + 6, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(selU.x, selU.y); ctx.lineTo(ga.x, ga.y); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+
+    // Projectiles
+    for (const p of state.projectiles) {
+      ctx.fillStyle = COLORS[p.team];
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Units
+    for (const u of state.units) {
+      if (u.status === 'shattered') continue;
+      const shrouded = isEnemyShrouded(u, TEAM_CYAN);
+      ctx.globalAlpha = shrouded ? 0.35 : 1;
+
+      // Trajectory preview for nominal visible units
+      if (!shrouded && u.status === 'nominal' && !u.tether && Math.hypot(u.vx, u.vy) > 5) {
+        ctx.strokeStyle = u.team === TEAM_CYAN ? 'rgba(56,189,248,0.28)' : 'rgba(251,146,60,0.28)';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        const pr = predictPath(u.x, u.y, u.vx, u.vy, u.r, u.team, 1.1);
+        ctx.moveTo(pr.pts[0].x, pr.pts[0].y);
+        for (const q of pr.pts) ctx.lineTo(q.x, q.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Hull
+      ctx.beginPath();
+      ctx.arc(u.x, u.y, u.r, 0, Math.PI * 2);
+      ctx.fillStyle = u.status === 'frozen' ? '#164E63' : '#0F172A';
+      ctx.fill();
+      ctx.strokeStyle = u.status === 'frozen' ? COLORS.frozen : COLORS[u.team];
+      ctx.lineWidth = u.status === 'frozen' ? 3 : 2.2;
+      ctx.stroke();
+
+      // Selection ring
+      if (u.id === selectedUnitId) {
+        ctx.strokeStyle = '#F8FAFC';
+        ctx.lineWidth = 1.3;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.arc(u.x, u.y, u.r + 6, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Integrity ring
+      const intFrac = clamp(u.integrity / u.maxIntegrity, 0, 1);
+      ctx.fillStyle = COLORS[u.team];
+      ctx.fillRect(u.x - u.r, u.y + u.r + 4, u.r * 2 * intFrac, 3);
+
+      // Role initial
+      ctx.fillStyle = u.status === 'frozen' ? COLORS.frozen : '#E2E8F0';
+      ctx.font = 'bold 9px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(u.status === 'frozen' ? '❄' : u.role[0], u.x, u.y + 3);
+      ctx.globalAlpha = 1;
+    }
+
+    // Drag vector preview
+    if (dragUnit && dragWorldPos && dragUnit.status === 'nominal') {
+      const free = isUnitDocked(dragUnit);
+      ctx.strokeStyle = free ? COLORS.green : COLORS.cyan;
+      ctx.lineWidth = 2;
+      ctx.globalAlpha = 0.45;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(dragUnit.x, dragUnit.y);
+      ctx.lineTo(dragWorldPos.x, dragWorldPos.y);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      // Ricochet-aware trajectory preview (ignores velocity fields and other hulls)
+      const ddx = dragWorldPos.x - dragUnit.x, ddy = dragWorldPos.y - dragUnit.y;
+      const dd = Math.hypot(ddx, ddy);
+      if (dd >= 8) {
+        const spd = dragUnit.speed * getLocalModifiers(dragUnit.x, dragUnit.y, dragUnit.team).speedMult;
+        const pr = predictPath(dragUnit.x, dragUnit.y, ddx / dd * spd, ddy / dd * spd, dragUnit.r, dragUnit.team, 2.6);
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(pr.pts[0].x, pr.pts[0].y);
+        for (const q of pr.pts) ctx.lineTo(q.x, q.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        for (const bp of pr.bounces) {
+          ctx.beginPath(); ctx.arc(bp.x, bp.y, 4, 0, Math.PI * 2);
+          ctx.fillStyle = '#F8FAFC'; ctx.fill();
+        }
+      }
+      ctx.fillStyle = free ? COLORS.green : COLORS.cyan;
+      ctx.font = '10px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(free ? 'FREE LAUNCH' : '8 FLUX BURN', dragWorldPos.x + 8, dragWorldPos.y - 6);
+    }
+
+    // Particles
+    for (const pt of state.particles) {
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.color;
+      ctx.fillRect(pt.x - 2, pt.y - 2, 4, 4);
+    }
+    ctx.globalAlpha = 1;
+
+    // Floating callouts
+    ctx.font = 'bold 9px monospace';
+    ctx.textAlign = 'center';
+    for (const tx of state.texts) {
+      ctx.globalAlpha = Math.max(0, tx.life / tx.maxLife);
+      ctx.fillStyle = tx.color;
+      ctx.fillText(tx.txt, tx.x, tx.y);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+    uprightText = false;
+  }
+
+  function renderNodePanel() {
+    if (!selectedNodeId) {
+      nodePanel.classList.remove('open');
+      return;
+    }
+    const n = state.relays.find(r => r.id === selectedNodeId);
+    if (!n) return;
+    nodePanel.classList.add('open');
+    nodeTitle.textContent = n.name;
+    nodeTitle.style.color = n.owner ? COLORS[n.owner] : '#E2E8F0';
+    const boosted = getRelayBoost(n) ? ' · OVERCLOCKED' : '';
+    nodeStatus.textContent = n.owner
+      ? `Controlled by ${n.owner.toUpperCase()}${boosted}` + (n.cooldown > 0 ? ` · Recalibrating ${n.cooldown.toFixed(1)}s` : '')
+      : `Neutral (${Math.round(Math.abs(n.capture))}% contested)`;
+
+    modListEl.innerHTML = '';
+    for (const m of MODULATORS) {
+      const btn = document.createElement('button');
+      btn.className = 'mod-btn' + (n.mod === m.id ? ' active' : '');
+      const canControl = n.owner && (!vsAI || n.owner === TEAM_CYAN);
+      btn.disabled = !canControl || n.cooldown > 0 || (state.flux[n.owner] < m.cost && n.mod !== m.id);
+      btn.innerHTML = `<span class="title"><span>${m.name}</span><span>${m.cost > 0 ? m.cost + ' FX' : ''}</span></span><span class="desc">${m.desc}</span>`;
+      btn.addEventListener('click', () => applyModulator(n.id, m.id));
+      modListEl.appendChild(btn);
+    }
+  }
+
+  // ================= Phase 2: unit command panel =================
+  const unitPanel = document.getElementById('unit-panel');
+  const upTitle = document.getElementById('up-title');
+  const upStatus = document.getElementById('up-status');
+  const upBtns = document.getElementById('up-btns');
+
+  function selectedUnit() {
+    return state.units.find(u => u.id === selectedUnitId) || null;
+  }
+
+  function selectUnit(u) {
+    selectedUnitId = u ? u.id : null;
+    if (u && selectedNodeId) { selectedNodeId = null; renderNodePanel(); }
+    buildUnitPanel();
+  }
+
+  function buildUnitPanel() {
+    const u = selectedUnit();
+    if (!u) { unitPanel.classList.remove('open'); return; }
+    unitPanel.classList.add('open');
+    upBtns.innerHTML = '';
+    const acts = [
+      () => startGrapple(u, 'sling'),
+      () => startGrapple(u, 'reel'),
+      () => useModule(u, 0),
+      () => useModule(u, 1)
+    ];
+    for (const act of acts) {
+      const b = document.createElement('button');
+      b.addEventListener('click', act);
+      upBtns.appendChild(b);
+    }
+    updateUnitPanel();
+  }
+
+  function setBtn(b, title, sub, disabled, active) {
+    const html = `<span>${title}</span><span class="k">${sub}</span>`;
+    if (b._h !== html) { b.innerHTML = html; b._h = html; }
+    b.disabled = disabled;
+    b.classList.toggle('active', !!active);
+  }
+
+  function updateUnitPanel() {
+    const u = selectedUnit();
+    if (!u) { if (unitPanel.classList.contains('open')) unitPanel.classList.remove('open'); return; }
+    if (u.status === 'shattered') { selectUnit(null); return; }
+    upTitle.textContent = `${u.id} · ${u.role.toUpperCase()}`;
+    upTitle.style.color = COLORS[u.team];
+    const sp = Math.hypot(u.vx, u.vy);
+    upStatus.textContent = u.status === 'frozen' ? 'FROZEN'
+      : u.tether ? (u.tether.mode === 'sling' ? 'SLINGSHOT' : 'REELING IN')
+      : u.tow ? 'TOWING'
+      : isUnitDocked(u) ? 'DOCKED' : (sp > 5 ? 'DRIFTING' : 'IDLE');
+    const nominal = u.status === 'nominal' && !state.winner;
+    const flux = state.flux[u.team];
+    const cand = grappleCandidate(u);
+    const b = upBtns.children;
+    const slinging = u.tether && u.tether.mode === 'sling';
+
+    setBtn(b[0], slinging ? 'RELEASE' : 'SLINGSHOT',
+      slinging ? 'G · free' : `G · ${TETHER_COST} FX · needs drift + anchor`,
+      !(nominal && (slinging || (!u.tether && cand && sp >= 20 && flux >= TETHER_COST))), slinging);
+    setBtn(b[1], 'GRAPPLE-DOCK', slinging ? 'F · arrest on this anchor' : `F · ${TETHER_COST} FX · arrest + reel in`,
+      !(nominal && (slinging || (!u.tether && cand && !isUnitDocked(u) && flux >= TETHER_COST))),
+      u.tether && u.tether.mode === 'reel');
+    for (let i = 0; i < 2; i++) {
+      const key = u.modules[i];
+      const m = MODULES[key];
+      const cd = u.moduleCd[key] || 0;
+      const why = moduleBlocked(u, key);
+      const cutting = key === 'tow' && u.tow;
+      const sub = `${i === 0 ? 'Q' : 'E'} · ${m.cost} FX` + (cd > 0 ? ` · ${cd.toFixed(1)}s` : (why && why !== 'offline' ? ` · ${why}` : ''));
+      setBtn(b[2 + i], cutting ? 'CUT TOW' : m.name.toUpperCase(), cutting ? `${i === 0 ? 'Q' : 'E'} · free` : sub, !!why, cutting);
+      b[2 + i].title = m.desc;
+    }
+  }
+
+  // Pointer input
+  function getPointerWorld(e) {
+    const rect = canvas.getBoundingClientRect();
+    return screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    if (dragUnit) return; // ignore a second finger while aiming
+    const w = getPointerWorld(e);
+    // Minimum hit radius of ~24 CSS px for fingers (about 9 mm), ~14 px for a mouse.
+    const minHitPx = e.pointerType === 'mouse' ? 14 : 24;
+    const minHit = minHitPx / getTransform().scale;
+    // Check friendly unit grab: nearest unit inside its hit radius wins
+    let best = null, bestD = Infinity;
+    for (const u of state.units) {
+      if (u.status !== 'nominal') continue;
+      if (vsAI && u.team !== TEAM_CYAN) continue;
+      const d = dist(w.x, w.y, u.x, u.y);
+      if (d <= Math.max(u.r + 12, minHit) && d < bestD) { best = u; bestD = d; }
+    }
+    if (best) {
+      dragUnit = best;
+      dragWorldPos = w;
+      selectUnit(best);
+      canvas.setPointerCapture(e.pointerId);
+      return;
+    }
+    // Check relay node click
+    for (const n of state.relays) {
+      if (dist(w.x, w.y, n.x, n.y) <= Math.max(n.coreR + 14, minHit)) {
+        selectedNodeId = n.id;
+        renderNodePanel();
+        selectUnit(null);
+        return;
+      }
+    }
+    selectedNodeId = null;
+    renderNodePanel();
+    selectUnit(null);
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    if (!dragUnit) return;
+    dragWorldPos = getPointerWorld(e);
+  });
+
+  canvas.addEventListener('pointerup', e => {
+    if (!dragUnit) return;
+    const w = getPointerWorld(e);
+    launchUnit(dragUnit, w.x, w.y);
+    if (e.pointerType !== 'mouse') document.getElementById('hint').style.display = 'none';
+    dragUnit = null;
+    dragWorldPos = null;
+  });
+
+  canvas.addEventListener('pointercancel', () => {
+    dragUnit = null;
+    dragWorldPos = null;
+  });
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  // UI Buttons
+  document.getElementById('btn-pause').addEventListener('click', () => {
+    paused = !paused;
+    document.getElementById('btn-pause').classList.toggle('active', paused);
+    setPauseLabel();
+  });
+  document.getElementById('btn-rotate').addEventListener('click', () => {
+    frameRotated = !frameRotated;
+    document.getElementById('btn-rotate').classList.toggle('active', frameRotated);
+  });
+  document.getElementById('btn-mode').addEventListener('click', () => {
+    vsAI = !vsAI;
+    const b = document.getElementById('btn-mode');
+    b.querySelector('.btn-long').textContent = vsAI ? 'MODE: VS AI' : 'MODE: HOTSEAT 2P';
+    b.querySelector('.btn-short').textContent = vsAI ? 'AI' : '2P';
+  });
+  document.getElementById('btn-reset').addEventListener('click', reset);
+  document.getElementById('btn-play-again').addEventListener('click', reset);
+  document.getElementById('close-panel').addEventListener('click', () => {
+    selectedNodeId = null;
+    renderNodePanel();
+  });
+
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      document.getElementById('btn-pause').click();
+      return;
+    }
+    const digit = /^Digit([1-8])$/.exec(e.code);
+    if (digit) {
+      const n = Number(digit[1]);
+      const team = n <= 4 ? TEAM_CYAN : TEAM_AMBER;
+      if (team === TEAM_AMBER && vsAI) return;
+      const list = state.units.filter(u => u.team === team);
+      const u = list[(n - 1) % 4];
+      if (u && u.status !== 'shattered') selectUnit(u);
+      return;
+    }
+    const u = selectedUnit();
+    if (!u || paused) return;
+    if (e.code === 'KeyG') startGrapple(u, 'sling');
+    else if (e.code === 'KeyF') startGrapple(u, 'reel');
+    else if (e.code === 'KeyQ') useModule(u, 0);
+    else if (e.code === 'KeyE') useModule(u, 1);
+  });
+
+  function reset() {
+    state = makeInitialState();
+    selectedNodeId = null;
+    selectedUnitId = null;
+    paused = false;
+    document.getElementById('overlay').classList.remove('open');
+    document.getElementById('btn-pause').classList.remove('active');
+    setPauseLabel();
+    renderNodePanel();
+    buildUnitPanel();
+  }
+
+  function setPauseLabel() {
+    const b = document.getElementById('btn-pause');
+    b.querySelector('.btn-long').textContent = paused ? 'RESUME [SPACE]' : 'PAUSE [SPACE]';
+    b.querySelector('.btn-short').textContent = paused ? '▶' : '❚❚';
+    b.setAttribute('aria-label', paused ? 'Resume' : 'Pause');
+  }
+
+  // Auto-pause when the app is backgrounded (phone lock, tab switch)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && !paused && state && !state.winner) document.getElementById('btn-pause').click();
+    lastTs = 0;
+  });
+
+  // Hint can be dismissed on touch screens
+  document.getElementById('hint-close').addEventListener('click', () => {
+    document.getElementById('hint').style.display = 'none';
+  });
+
+  // Full screen (Android Chrome, desktop). iPhone Safari has no Fullscreen API for pages;
+  // there "Add to Home Screen" gives the full-screen PWA instead.
+  const fsBtn = document.getElementById('btn-fullscreen');
+  const fsEl = document.documentElement;
+  if (fsEl.requestFullscreen && !window.matchMedia('(display-mode: fullscreen)').matches) {
+    fsBtn.hidden = false;
+    fsBtn.addEventListener('click', async () => {
+      try {
+        if (document.fullscreenElement) { await document.exitFullscreen(); return; }
+        await fsEl.requestFullscreen({ navigationUI: 'hide' });
+        // Landscape lock is best effort: only works in full screen on Android.
+        if (screen.orientation && screen.orientation.lock) {
+          screen.orientation.lock('landscape').catch(() => {});
+        }
+      } catch (err) { /* ignore */ }
+    });
+  }
+
+  // Offline support when served over http(s)
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+
+  function loop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    update(dt);
+    render();
+    updateUnitPanel();
+    requestAnimationFrame(loop);
+  }
+
+  window.__nv = { get state() { return state; }, startGrapple, useModule, launchUnit, update, predictPath, selectUnit };
+
+  reset();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
