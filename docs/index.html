@@ -272,7 +272,7 @@
   <header>
     <div class="brand">
       <h1>NULL VECTOR</h1>
-      <span class="badge">PHASE 5 · UPGRADES / TETHERS</span>
+      <span class="badge">PHASE 6 · MAPS</span>
     </div>
     <div class="hud-stats">
       <div class="stat">FLUX <strong id="flux-val" class="cyan">40</strong></div>
@@ -352,6 +352,8 @@
       <div class="sheet-box">
         <h2>NULL VECTOR</h2>
         <p class="sub">Inertial tactics in zero gravity. Each player picks one hull on the map and confirms it; the computer flies the other two hulls on each side.</p>
+        <div class="row"><span class="lbl">MAP</span><div class="seg" id="st-map"><button data-v="classic">CLASSIC</button><button data-v="shear">SHEAR</button><button data-v="orrery">ORRERY</button><button data-v="scatter">SCATTER</button><button data-v="random">RANDOM</button></div></div>
+        <p class="sub" id="st-map-desc"></p>
         <div class="row"><span class="lbl">MODE</span><div class="seg" id="st-mode"><button data-v="ai" class="active">VS AI</button><button data-v="2p">HOTSEAT 2P</button></div></div>
         <p class="hulls"><strong>Dart</strong> fast, Micro-Warp + Tow. <strong>Aegis</strong> slow and tough, Barrier + Repulsor, captures relays faster. <strong>Vector</strong> long range, Barrier + Micro-Warp.</p>
         <div class="btns"><button id="st-tutorial">TUTORIAL ROUND</button><button id="st-go" class="primary">START ▶</button></div>
@@ -521,45 +523,80 @@
   let selectedUnitId = null;
   let lastTs = 0;
 
+  // ================= Phase 6: maps =================
+  // Each map: gates, relays (chained R1-R2-R3), planets (mass scales the well), stations, deflectors
+  // [cx, cy, angle in degrees, length] and spawns per team in the order Dart, Aegis, Vector.
+  // The three new maps are deliberately not mirror- or point-symmetric. Fairness comes from matched
+  // distances (each gate to its home relay, each gate to the contested middle relay, spawns to home)
+  // and was checked by simulating AI-vs-AI games on every map (see the project notes).
+  const MAPS = {
+    classic: {
+      name: 'CLASSIC', desc: 'The original mirrored arena.',
+      gates: { cyan: [52, 310], amber: [948, 310] },
+      relays: [[340, 310, 95, 'ALPHA RELAY'], [500, 310, 105, 'NEXUS RELAY'], [660, 310, 95, 'OMEGA RELAY']],
+      planets: [[500, 100, 24, 1], [500, 520, 24, 1]],
+      stations: [[180, 150], [180, 470], [820, 150], [820, 470]],
+      deflectors: [[420, 200, 45, 70], [420, 420, -45, 70], [580, 200, -45, 70], [580, 420, 45, 70]],
+      spawns: { cyan: [[180, 150], [140, 310], [180, 470]], amber: [[820, 150], [860, 310], [820, 470]] }
+    },
+    shear: {
+      name: 'SHEAR', desc: 'Staggered gates and offset lanes. A heavy planet guards the south-west, a light one the north-east.',
+      gates: { cyan: [52, 170], amber: [948, 440] },
+      relays: [[290, 330, 95, 'WEST RELAY'], [495, 300, 100, 'SHEAR RELAY'], [720, 255, 95, 'EAST RELAY']],
+      planets: [[430, 505, 28, 1.25], [610, 105, 20, 0.8]],
+      stations: [[180, 90], [165, 370], [360, 175], [810, 520], [860, 300], [640, 455]],
+      deflectors: [[380, 420, -45, 80], [575, 190, 30, 70], [655, 365, 80, 60], [245, 520, 0, 90], [800, 130, -15, 80]],
+      spawns: { cyan: [[180, 90], [115, 280], [165, 370]], amber: [[810, 520], [830, 300], [860, 300]] }
+    },
+    orrery: {
+      name: 'ORRERY', desc: 'A massive off-centre planet with two small moons. The contested relay sits high on the north rim.',
+      gates: { cyan: [52, 430], amber: [948, 220] },
+      relays: [[270, 250, 95, 'DAWN RELAY'], [455, 130, 100, 'ZENITH RELAY'], [730, 410, 95, 'DUSK RELAY']],
+      planets: [[560, 395, 32, 1.6], [250, 525, 18, 0.6], [860, 480, 18, 0.7]],
+      stations: [[150, 530], [175, 315], [345, 430], [850, 110], [820, 340], [690, 235]],
+      deflectors: [[380, 245, 60, 70], [640, 230, -20, 80], [300, 110, 10, 60], [700, 560, 15, 70]],
+      spawns: { cyan: [[150, 530], [110, 370], [175, 315]], amber: [[850, 110], [880, 290], [820, 340]] }
+    },
+    scatter: {
+      name: 'SCATTER', desc: 'An asteroid field of short deflectors and three planets of different mass. Many ricochet lanes.',
+      gates: { cyan: [52, 330], amber: [948, 240] },
+      relays: [[300, 200, 95, 'BRAMBLE RELAY'], [510, 385, 100, 'HOLLOW RELAY'], [700, 360, 95, 'SHARD RELAY']],
+      planets: [[380, 455, 22, 0.9], [640, 165, 24, 1.1], [865, 520, 16, 0.5]],
+      stations: [[160, 130], [200, 500], [420, 300], [860, 90], [820, 420], [590, 520]],
+      deflectors: [[255, 330, 90, 50], [480, 185, 20, 60], [565, 290, -60, 50], [765, 235, 45, 60], [300, 565, 0, 70],
+                   [455, 560, -30, 50], [820, 330, 80, 45], [660, 470, 30, 55], [380, 80, -10, 60]],
+      spawns: { cyan: [[160, 130], [150, 330], [200, 500]], amber: [[860, 90], [885, 330], [820, 420]] }
+    }
+  };
+  let currentMap = 'classic';
+  try { const m = localStorage.getItem('nv-map'); if (m && (MAPS[m] || m === 'random')) currentMap = m; } catch (err) { /* ignore */ }
+  let activeMap = 'classic';
+
   function makeInitialState() {
-    const anchors = [
-      // GUESS: the four corner docks (unit spawns) are stations; the two mid-line bodies are planets.
-      { id: 'A1', type: 'station', x: 180, y: 150, r: 18 },
-      { id: 'A2', type: 'station', x: 180, y: 470, r: 18 },
-      { id: 'A3', type: 'station', x: 820, y: 150, r: 18 },
-      { id: 'A4', type: 'station', x: 820, y: 470, r: 18 },
-      { id: 'P1', type: 'planet', x: 500, y: 100, r: 24 },
-      { id: 'P2', type: 'planet', x: 500, y: 520, r: 24 }
-    ];
-
-    // Phase 2: angled deflector monoliths that open ricochet lanes (GUESS: placement not in notes)
-    const deflectors = [
-      makeSeg(420, 200, Math.PI / 4, 70),
-      makeSeg(420, 420, -Math.PI / 4, 70),
-      makeSeg(580, 200, -Math.PI / 4, 70),
-      makeSeg(580, 420, Math.PI / 4, 70)
-    ];
-
-    const relays = [
-      { id: 'R1', name: 'ALPHA RELAY', x: 340, y: 310, r: 95, coreR: 22, owner: null, capture: 0, mod: 'none', cooldown: 0, links: ['R2'] },
-      { id: 'R2', name: 'NEXUS RELAY', x: 500, y: 310, r: 105, coreR: 24, owner: null, capture: 0, mod: 'none', cooldown: 0, links: ['R1', 'R3'] },
-      { id: 'R3', name: 'OMEGA RELAY', x: 660, y: 310, r: 95, coreR: 22, owner: null, capture: 0, mod: 'none', cooldown: 0, links: ['R2'] }
-    ];
-
+    const keys = Object.keys(MAPS).filter(k => k !== 'classic');
+    activeMap = currentMap === 'random' ? keys[Math.floor(Math.random() * keys.length)] : currentMap;
+    const M = MAPS[activeMap];
+    const anchors = [];
+    M.stations.forEach(([x, y], k) => anchors.push({ id: 'S' + (k + 1), type: 'station', x, y, r: 18 }));
+    M.planets.forEach(([x, y, r, mass], k) => anchors.push({ id: 'P' + (k + 1), type: 'planet', x, y, r, mass }));
+    const deflectors = M.deflectors.map(([cx, cy, deg, len]) => makeSeg(cx, cy, deg * Math.PI / 180, len));
+    const relays = M.relays.map(([x, y, r, name], k) => ({
+      id: 'R' + (k + 1), name, x, y, r, coreR: r >= 100 ? 24 : 22, owner: null, capture: 0, mod: 'none', cooldown: 0,
+      links: k === 0 ? ['R2'] : k === 1 ? ['R1', 'R3'] : ['R2']
+    }));
     const gates = {
-      cyan: { team: TEAM_CYAN, x: 52, y: 310, r: 44, shield: 100, hold: 0 },
-      amber: { team: TEAM_AMBER, x: 948, y: 310, r: 44, shield: 100, hold: 0 }
+      cyan: { team: TEAM_CYAN, x: M.gates.cyan[0], y: M.gates.cyan[1], r: 44, shield: 100, hold: 0 },
+      amber: { team: TEAM_AMBER, x: M.gates.amber[0], y: M.gates.amber[1], r: 44, shield: 100, hold: 0 }
     };
-
+    // Three hulls a side (owner, 2026-12-18): one piloted by the player, two flown by the computer.
+    const sc = M.spawns.cyan, sa = M.spawns.amber;
     const units = [
-      // Three hulls a side (owner, 2026-12-18): one piloted by the player, two flown by the computer.
-      createUnit('C1', TEAM_CYAN, 'Dart', 180, 150, 155, 11, 80, 175, 0.75, 22),
-      createUnit('C2', TEAM_CYAN, 'Aegis', 140, 310, 105, 15, 125, 150, 0.95, 20),
-      createUnit('C3', TEAM_CYAN, 'Vector', 180, 470, 125, 13, 95, 225, 1.05, 28),
-
-      createUnit('M1', TEAM_AMBER, 'Dart', 820, 150, 155, 11, 80, 175, 0.75, 22),
-      createUnit('M2', TEAM_AMBER, 'Aegis', 860, 310, 105, 15, 125, 150, 0.95, 20),
-      createUnit('M3', TEAM_AMBER, 'Vector', 820, 470, 125, 13, 95, 225, 1.05, 28)
+      createUnit('C1', TEAM_CYAN, 'Dart', sc[0][0], sc[0][1], 155, 11, 80, 175, 0.75, 22),
+      createUnit('C2', TEAM_CYAN, 'Aegis', sc[1][0], sc[1][1], 105, 15, 125, 150, 0.95, 20),
+      createUnit('C3', TEAM_CYAN, 'Vector', sc[2][0], sc[2][1], 125, 13, 95, 225, 1.05, 28),
+      createUnit('M1', TEAM_AMBER, 'Dart', sa[0][0], sa[0][1], 155, 11, 80, 175, 0.75, 22),
+      createUnit('M2', TEAM_AMBER, 'Aegis', sa[1][0], sa[1][1], 105, 15, 125, 150, 0.95, 20),
+      createUnit('M3', TEAM_AMBER, 'Vector', sa[2][0], sa[2][1], 125, 13, 95, 225, 1.05, 28)
     ];
 
     return {
@@ -634,7 +671,11 @@
   // ================= Phase 3: gravity wells =================
   function wells() {
     const out = [];
-    for (const a of state.anchors) if (a.type === 'planet') out.push({ x: a.x, y: a.y, ...PLANET_WELL });
+    // Mass scales a planet's pull and, more gently, its reach.
+    for (const a of state.anchors) if (a.type === 'planet') {
+      const m = a.mass || 1;
+      out.push({ x: a.x, y: a.y, gm: PLANET_WELL.gm * m, R: PLANET_WELL.R * (0.7 + 0.3 * m), soft: PLANET_WELL.soft });
+    }
     for (const f of state.fields || []) if (f.kind === 'gravity') out.push({ x: f.x, y: f.y, gm: 6e5, R: 150, soft: 50 });
     return out;
   }
@@ -655,6 +696,12 @@
     const hx = Math.cos(ang) * len / 2;
     const hy = Math.sin(ang) * len / 2;
     return { x1: cx - hx, y1: cy - hy, x2: cx + hx, y2: cy + hy };
+  }
+
+  function shuffled(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
   }
 
   function dist(ax, ay, bx, by) {
@@ -1123,7 +1170,8 @@
   // ================= Phase 4: pilots, computer-flown wingmates =================
   function pilotOf(team) { return state.units.find(u => u.id === state.pilot[team]) || null; }
   function isPilot(u) { return state.pilot[u.team] === u.id; }
-  function humanTeam(team) { return team === TEAM_CYAN || !vsAI; }
+  let simAllAI = false; // test hook: both sides computer-controlled for balance simulations
+  function humanTeam(team) { return !simAllAI && (team === TEAM_CYAN || !vsAI); }
   function isHumanPilot(u) { return isPilot(u) && humanTeam(u.team); }
   function enemyGate(team) { return team === TEAM_CYAN ? state.gates.amber : state.gates.cyan; }
 
@@ -1667,31 +1715,6 @@
         u.freeze = Math.max(0, u.freeze - dt * 6);
       }
 
-      // Auto-fire Cryo-Flash
-      if (u.status === 'nominal') {
-        u.fireCd -= dt;
-        if (u.fireCd <= 0) {
-          const target = findTarget(u);
-          if (target) {
-            u.fireCd = u.fireInterval;
-            const dx = target.x - u.x;
-            const dy = target.y - u.y;
-            const d = Math.hypot(dx, dy);
-            state.projectiles.push({
-              x: u.x + (dx / d) * (u.r + 3),
-              y: u.y + (dy / d) * (u.r + 3),
-              vx: (dx / d) * 340,
-              vy: (dy / d) * 340,
-              team: u.team,
-              owner: u.id,
-              power: u.power * mod.dmgOutMult,
-              life: 1.2
-            });
-          } else {
-            u.fireCd = 0.15;
-          }
-        }
-      }
     }
 
     // Unit-to-unit elastic collision (allows pushing frozen hulls as shields!)
@@ -1722,6 +1745,38 @@
       }
     }
 
+    // Auto-fire Cryo-Flash, after every hull has moved, so neither team fires at stale positions
+    // (firing inside the movement loop favoured whichever team moved last).
+    for (const u of shuffled(state.units)) {
+      if (u.status === 'shattered') continue;
+      const mod = getLocalModifiers(u.x, u.y, u.team);
+      // Auto-fire Cryo-Flash
+      if (u.status === 'nominal') {
+        u.fireCd -= dt;
+        if (u.fireCd <= 0) {
+          const target = findTarget(u);
+          if (target) {
+            u.fireCd = u.fireInterval;
+            const dx = target.x - u.x;
+            const dy = target.y - u.y;
+            const d = Math.hypot(dx, dy);
+            state.projectiles.push({
+              x: u.x + (dx / d) * (u.r + 3),
+              y: u.y + (dy / d) * (u.r + 3),
+              vx: (dx / d) * 340,
+              vy: (dy / d) * 340,
+              team: u.team,
+              owner: u.id,
+              power: u.power * mod.dmgOutMult,
+              life: 1.2
+            });
+          } else {
+            u.fireCd = 0.15;
+          }
+        }
+      }
+    }
+
     // Phase 2: tow tethers (rope constraint after collisions)
     for (const u of state.units) {
       if (!u.tow) continue;
@@ -1747,7 +1802,8 @@
     }
     tickFx(dt);
 
-    // Projectiles
+    // Projectiles (shuffled each frame so neither team's shots always resolve first)
+    state.projectiles = shuffled(state.projectiles);
     for (let i = state.projectiles.length - 1; i >= 0; i--) {
       const p = state.projectiles[i];
       const px0 = p.x, py0 = p.y;
@@ -2773,7 +2829,7 @@
       document.getElementById('btn-replay').disabled = true;
       return;
     }
-    const txt = `ROUND ${state.round} · ` + (state.winner ? 'OVER' : replay.active ? 'REPLAY' : planning ? who + 'PLANNING' : (paused ? 'PAUSED' : 'RUNNING'));
+    const txt = `${MAPS[activeMap].name} · ROUND ${state.round} · ` + (state.winner ? 'OVER' : replay.active ? 'REPLAY' : planning ? who + 'PLANNING' : (paused ? 'PAUSED' : 'RUNNING'));
     if (ph.textContent !== txt) ph.textContent = txt;
     ph.className = planning ? 'plan' : 'run';
     ph.style.color = planning && !vsAI ? COLORS[state.planTeam] : '';
@@ -3024,9 +3080,18 @@
   const startChoice = { mode: 'ai', cyan: 'Dart', amber: 'Dart' };
   function syncStartUI() {
     for (const b of document.getElementById('st-mode').children) b.classList.toggle('active', b.dataset.v === startChoice.mode);
+    for (const b of document.getElementById('st-map').children) b.classList.toggle('active', b.dataset.v === currentMap);
+    document.getElementById('st-map-desc').textContent = currentMap === 'random' ? 'One of the three new maps, chosen at random.' : MAPS[currentMap].desc;
   }
   for (const b of document.getElementById('st-mode').children) {
     b.addEventListener('click', () => { startChoice.mode = b.dataset.v; syncStartUI(); });
+  }
+  for (const b of document.getElementById('st-map').children) {
+    b.addEventListener('click', () => {
+      currentMap = b.dataset.v;
+      try { localStorage.setItem('nv-map', currentMap); } catch (err) { /* ignore */ }
+      syncStartUI();
+    });
   }
   function startGame(tutorial) {
     vsAI = startChoice.mode === 'ai';
@@ -3260,10 +3325,11 @@
 
   window.__nv = { get state() { return state; }, get gameSpeed() { return gameSpeed; }, startGrapple, useModule, launchUnit, update, predictPath, selectUnit,
     startRound, pressReady, confirmPick, pickHull, chooseUpgrade, orderWeapon, fireWeapon, completeTask, orderGrapple, orderModule, setSpeed, render, setLaunch, nudgeLaunch, undoOrder, openReplay, closeReplay,
-    stepReplay, replay, settings, applySettings, startGame, pilotOf, canOrder, dangerNow };
+    stepReplay, replay, settings, MAPS, setMap: m => { currentMap = m; }, setSimAllAI: v => { simAllAI = v; }, get activeMap() { return activeMap; }, aiPlanTeam, applySettings, startGame, pilotOf, canOrder, dangerNow };
 
   applySettings();
   syncSettingsUI();
+  syncStartUI();
   reset();
   if (!settings.tutorialSeen) document.getElementById('st-tutorial').classList.add('primary');
   requestAnimationFrame(loop);
