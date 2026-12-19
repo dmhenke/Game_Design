@@ -451,7 +451,8 @@
         <p><b>Goal.</b> Get 2 of your ships into the enemy gate at the same time and keep them there until it breaks, or freeze all 3 enemy ships. Holding 2 or more relays (the big rings) weakens the enemy gate.</p>
         <p><b>Each round.</b> 1) <b>Aim:</b> pull back from your ship (or anywhere on empty space) and let go. A longer pull means more power. The dotted line shows where your ship will go this round. 2) <b>Optional:</b> tap the ring on a planet or station along your path to <b>Swing</b> around it or <b>Dock</b> on it, and tap your ability button. 3) Press <b>GO</b>. Both sides' moves play out at the same time.</p>
         <p><b>Good to know.</b> Ships keep drifting; there are no brakes, so dock to stop. Planets bend paths. Ships shoot nearby enemies by themselves, and hits freeze them. You fly the ship with the arrow marker; the computer flies your other two. Completing tasks (capture a relay, swing, freeze an enemy) earns a weapon, which appears as a FIRE button.</p>
-        <p><b>Credits ◈.</b> Relays you hold pay credits every second; more relays and fuller rings pay faster. Spend them in the shop (◈ at the top) on a second ability for your ship, or on Stasis, which locks a relay you hold for 2 rounds so the enemy cannot take it.</p>
+        <p><b>Weapons.</b> Ships fire their own guns by themselves: the Dart a quick 3-shot burst, the Aegis a short-range scatter of 3 pellets, the Vector a slow, hard-hitting rail shot. Special weapons (2 shots each) come from tasks or the shop. Torpedoes are slow, home in and hit hard; depth charges coast to a stop and blow up after 3.5 s. Tap FIRE, then pull back to aim them. FLAK shoots them down.</p>
+        <p><b>Credits ◈.</b> Relays you hold pay credits every second; more relays and fuller rings pay faster. Spend them in the shop (◈ at the top) on a second ability for your ship (including FLAK), a weapon, or on Stasis, which locks a relay you hold for 2 rounds so the enemy cannot take it.</p>
         <table class="keys">
           <tr><td>Space / Enter</td><td>GO (planning) · pause (round playing)</td></tr>
           <tr><td>Drag back</td><td>Aim your ship · ← → turn, ↑ ↓ power</td></tr>
@@ -512,6 +513,7 @@
         <label class="chk"><input type="checkbox" data-k="sound" /> Sound effects</label>
         <label class="chk"><input type="checkbox" data-k="haptics" /> Vibration (supported phones)</label>
         <label class="chk"><input type="checkbox" data-k="slowmo" /> Slow motion near hits and planets</label>
+        <label class="chk"><input type="checkbox" data-k="shake" /> Screen shake on big hits</label>
         <label class="chk"><input type="checkbox" data-k="snap" /> Snap launch angle to 15°</label>
         <label class="chk"><input type="checkbox" data-k="gravPreview" /> Gravity-bent path preview</label>
         <label class="chk"><input type="checkbox" data-k="tips" /> Show tips <button id="tips-reset" type="button">SHOW ALL TIPS AGAIN</button></label>
@@ -577,7 +579,8 @@
     barrier:  { name: 'Hardlight Barrier', cost: 10, cd: 14, desc: '12s wall ahead of hull; blocks enemy shots, bounces enemy hulls.' },
     repulsor: { name: 'Repulsor Pulse',    cost: 8,  cd: 8,  desc: 'Radial shove on every nearby hull, frozen ones included.' },
     tow:      { name: 'Tow Tether',        cost: 4,  cd: 6,  desc: 'Latch a friendly or frozen hull and drag it. Press again to cut.' },
-    warp:     { name: 'Micro-Warp',        cost: 14, cd: 10, desc: 'Blink forward along current drift, through walls.' }
+    warp:     { name: 'Micro-Warp',        cost: 14, cd: 10, desc: 'Blink forward along current drift, through walls.' },
+    flak:     { name: 'Flak Screen',       cost: 6,  cd: 10, desc: '4 s point defense: shoots down enemy torpedoes, depth charges and mines within 130 px.' }
   };                                   // GUESS: all costs and cooldowns
   const LOADOUTS = {                   // GUESS: 2 of the 4 core modules per hull
     Dart: ['warp', 'tow'],
@@ -607,7 +610,7 @@
 
   // ---- Phase 4: remembered settings ----
   const SETTINGS_DEFAULTS = { colorblind: false, largeText: false, sound: true, haptics: true, slowmo: false,
-    snap: false, gravPreview: true, tips: true, tutorialSeen: false, coach: {}, rules: 'simple', ship: 'Aegis', ship2: 'Aegis', mode: 'ai' };
+    snap: false, gravPreview: true, tips: true, shake: true, tutorialSeen: false, coach: {}, rules: 'simple', ship: 'Aegis', ship2: 'Aegis', mode: 'ai' };
   const settings = Object.assign({}, SETTINGS_DEFAULTS);
   try { Object.assign(settings, JSON.parse(localStorage.getItem('nv-settings') || '{}')); } catch (err) { /* ignore */ }
   if (!settings.coach || typeof settings.coach !== 'object') settings.coach = {};
@@ -618,12 +621,13 @@
   let matchRules = settings.rules === 'advanced' ? 'advanced' : 'simple';
   function simpleRules() { return state ? state.rules !== 'advanced' : matchRules !== 'advanced'; }
   const SIMPLE_ABILITY = { Dart: 'warp', Aegis: 'barrier', Vector: 'repulsor' };
-  const SIMPLE_WEAPON = { Dart: 'torpedo', Aegis: 'shield', Vector: 'cryo' };
+  const SIMPLE_WEAPON = { Dart: 'torpedo', Aegis: 'shield', Vector: 'depth' };
   const ABILITY_UI = {
     warp: { name: 'WARP', icon: '⇥', desc: 'Jump forward along your drift, through walls.' },
     barrier: { name: 'SHIELD', icon: '⛉', desc: 'A wall ahead of you that blocks enemy shots for 12 s.' },
     repulsor: { name: 'PULSE', icon: '◎', desc: 'Push every nearby ship away from you.' },
-    tow: { name: 'TOW', icon: '⛓', desc: 'Latch a friendly or frozen ship and drag it.' }
+    tow: { name: 'TOW', icon: '⛓', desc: 'Latch a friendly or frozen ship and drag it.' },
+    flak: { name: 'FLAK', icon: '✷', desc: 'For 4 s, shoots down enemy torpedoes, depth charges and mines within 130 px.' }
   };
   const SHIP_DESC = {
     Dart: 'Dart: the fastest ship. Ability WARP jumps you forward.',
@@ -641,15 +645,30 @@
   const TETHER_TIMES = [1, 2, 3];       // GUESS: rope tether durations offered (seconds of swing before release)
   // ---- Phase 5: upgrades earned by completing tasks. All numbers are GUESSES for playtest tuning. ----
   const UPGRADES = {
-    torpedo: { name: 'Slow Torpedo', short: 'TORPEDO', charges: 2, desc: 'Slow, gently homing torpedo; heavy freeze on impact. Bent by planets.' },
+    torpedo: { name: 'Slow Torpedo', short: 'TORPEDO', charges: 2, desc: 'Slow, gently homing torpedo. A direct hit nearly freezes a ship, and the blast hurts ships close by. Bent by planets.' },
     cryo:    { name: 'Cryo Mine',    short: 'CRYO MINE', charges: 2, desc: 'Dropped where the hull starts the round. Bursts when an enemy comes near: freeze damage to every enemy in 80 px.' },
     stasis:  { name: 'Stasis Mine',  short: 'STASIS MINE', charges: 2, desc: 'Bursts near an enemy: every enemy hull in 80 px loses 85% of its velocity.' },
     shield:  { name: 'Shield Mine',  short: 'SHIELD MINE', charges: 2, desc: 'Deploys at once: a 6 s bubble (80 px) where your hulls take 60% less damage.' },
-    gravity: { name: 'Gravity Mine', short: 'GRAV MINE', charges: 2, desc: 'Bursts near an enemy into a 6 s artificial gravity well that bends every hull and shot.' }
+    gravity: { name: 'Gravity Mine', short: 'GRAV MINE', charges: 2, desc: 'Bursts near an enemy into a 6 s artificial gravity well that bends every hull and shot.' },
+    depth:   { name: 'Depth Charge', short: 'DEPTH CHG', charges: 2, desc: 'Launched toward the nearest enemy. It slows to a stop and bursts after 3.5 s, or sooner if an enemy comes close: freeze damage and a hard shove in 100 px.' }
   };
   const TASKS = { capture: 'RELAY CAPTURED', freeze: 'ENEMY FROZEN', sling: 'TETHER SWING', shatter: 'ENEMY SHATTERED' };
   const MINE_TRIGGER = 45, MINE_AOE = 80, MINE_ARM = 0.6;
   const TORP_SPEED = 120, TORP_TURN = 1.4, TORP_LIFE = 6;
+  // Guns are fast and light, torpedoes slow and heavy (owner, v10). Per-hull guns: see GUNS below.
+  const TORP_POWER = 60;               // was 38: a direct hit nearly freezes a fresh hull (87 of 100)
+  const TORP_SPLASH = 55, TORP_SPLASH_POWER = 25; // GUESS: blast hurts other enemy hulls close to the impact
+  // Depth charge: launched toward the nearest enemy, slows to a stop, then bursts on a timer or when an enemy
+  // comes close. Big blast: freeze damage plus a shove. All GUESSES.
+  // v11: each hull has its own gun. Damage per second matches v10 for every hull (shots x power / interval = 1).
+  const GUNS = {
+    Dart:   { kind: 'burst',  name: 'burst cannon', shots: 3, gap: 0.07, cdMul: 1.5, pow: 0.5, speed: 460, spread: 0,    reach: 400 },
+    Aegis:  { kind: 'spread', name: 'scatter gun',  shots: 3, gap: 0,    cdMul: 1.2, pow: 0.4, speed: 400, spread: 0.18, reach: 260 },
+    Vector: { kind: 'rail',   name: 'rail gun',     shots: 1, gap: 0,    cdMul: 1.6, pow: 1.6, speed: 760, spread: 0,    reach: 520 }
+  };
+  const FLAK_R = 130, FLAK_TIME = 4, FLAK_RATE = 0.25; // GUESS: flak screen radius, duration, seconds per kill
+  const WEAPON_COST = { torpedo: 20, depth: 20, cryo: 15, stasis: 15, shield: 15, gravity: 20 }; // GUESS: shop prices
+  const DEPTH_SPEED = 190, DEPTH_DRAG = 1.6, DEPTH_FUSE = 3.5, DEPTH_ARM = 0.7, DEPTH_AOE = 100, DEPTH_POWER = 40, DEPTH_PUSH = 140;
   const MIN_POW = 0.2;                  // GUESS: weakest launch is 20% of hull speed
   const POW_DRAG = 150;                 // drag length (world px) for a full-power launch
   try {
@@ -806,7 +825,7 @@
 
   // Orders for one round: launch target (world point), auto-grapple mode, module fire times (null = not queued)
   function emptyPlan() {
-    return { launch: null, grapple: null, tetherDur: 0, mods: [null, null], weapon: false };
+    return { launch: null, grapple: null, tetherDur: 0, mods: [null, null], weapon: false, weaponAim: null };
   }
 
   function planCount(u) {
@@ -1210,6 +1229,7 @@
     else if (key === 'repulsor') ok = doRepulsor(u);
     else if (key === 'tow') ok = doTow(u);
     else if (key === 'warp') ok = doWarp(u);
+    else if (key === 'flak') { u.flak = FLAK_TIME; u.flakCd = 0; addText(u.x, u.y - u.r - 8, 'FLAK', COLORS[u.team]); ok = true; }
     if (ok) {
       if (state.mission && isHumanPilot(u)) missionEvent('ability');
       state.flux[u.team] -= modCost(key);
@@ -1391,6 +1411,7 @@
   }
 
   function beginPlanning() {
+    weaponAimMode = false;
     ensurePilots();
     state.phase = 'plan';
     state.planTeam = TEAM_CYAN;
@@ -1584,7 +1605,7 @@
         // Modules fire at round start; a blocked one (cooldown, no target, no drift) retries until the round ends.
         if (useModule(u, i)) p.mods[i] = null;
       }
-      if (p.weapon) { p.weapon = false; fireWeapon(u); }
+      if (p.weapon) { p.weapon = false; fireWeapon(u); p.weaponAim = null; }
     }
   }
 
@@ -1634,6 +1655,8 @@
         else if (key === 'barrier') want = ne && ne.d < 260;
         else if (key === 'warp') want = budget > 30 && towardGate;
         else if (key === 'tow') want = !!(towCandidate(au) && towCandidate(au).status === 'frozen');
+        else if (key === 'flak') want = state.units.some(e => e.team !== team && e.status === 'nominal' && e.weapon && dist(e.x, e.y, au.x, au.y) < 420)
+          || state.mines.some(m => m.team !== team && dist(m.x, m.y, au.x, au.y) < 300);
         if (want) { au.plan.mods[i] = 0; budget -= modCost(key); }
       }
     }
@@ -1666,10 +1689,14 @@
     return true;
   }
 
+  let weaponAimMode = false;      // the next pull aims the torpedo or depth charge instead of the ship
+  function aimable(u) { return u && u.weapon && (u.weapon.type === 'torpedo' || u.weapon.type === 'depth'); }
   function orderWeapon(u) {
     if (!canOrder(u) || !u.weapon || u.weapon.charges <= 0) return false;
     pushHistory(u);
     u.plan.weapon = !u.plan.weapon;
+    if (!u.plan.weapon) u.plan.weaponAim = null;
+    weaponAimMode = u.plan.weapon && aimable(u);
     coachDone('fire');
     changed();
     return true;
@@ -1679,18 +1706,29 @@
     const w = u.weapon;
     if (!w || w.charges <= 0 || u.status !== 'nominal') return false;
     w.charges--;
+    const aim = u.plan && u.plan.weaponAim;
     if (w.type === 'torpedo') {
       const ne = nearestEnemy(u);
-      const ang = ne ? Math.atan2(ne.unit.y - u.y, ne.unit.x - u.x) : Math.atan2(enemyGate(u.team).y - u.y, enemyGate(u.team).x - u.x);
+      const ang = aim ? aim.ang : ne ? Math.atan2(ne.unit.y - u.y, ne.unit.x - u.x) : Math.atan2(enemyGate(u.team).y - u.y, enemyGate(u.team).x - u.x);
+      sfx('torpLaunch');
       state.projectiles.push({
         kind: 'torp', x: u.x + Math.cos(ang) * (u.r + 6), y: u.y + Math.sin(ang) * (u.r + 6),
         vx: Math.cos(ang) * TORP_SPEED + u.vx * 0.3, vy: Math.sin(ang) * TORP_SPEED + u.vy * 0.3,
-        team: u.team, owner: u.id, power: 38, life: TORP_LIFE
+        team: u.team, owner: u.id, power: TORP_POWER, life: TORP_LIFE
       });
       addText(u.x, u.y - u.r - 8, 'TORPEDO', COLORS[u.team]);
     } else if (w.type === 'shield') {
       state.fields.push({ kind: 'shield', team: u.team, x: u.x, y: u.y, R: MINE_AOE, life: 6, maxLife: 6 });
       addText(u.x, u.y - u.r - 8, 'SHIELD', COLORS[u.team]);
+    } else if (w.type === 'depth') {
+      const ne = nearestEnemy(u);
+      const tg = ne ? ne.unit : enemyGate(u.team);
+      const ang = aim ? aim.ang : Math.atan2(tg.y - u.y, tg.x - u.x);
+      const spd = aim ? depthSpeed(aim.pow) : DEPTH_SPEED;
+      state.mines.push({ type: 'depth', team: u.team, owner: u.id, x: u.x + Math.cos(ang) * (u.r + 6), y: u.y + Math.sin(ang) * (u.r + 6),
+        vx: Math.cos(ang) * spd + u.vx * 0.3, vy: Math.sin(ang) * spd + u.vy * 0.3, arm: DEPTH_ARM, fuse: DEPTH_FUSE, life: DEPTH_FUSE + 1 });
+      sfx('depthLaunch');
+      addText(u.x, u.y - u.r - 8, 'DEPTH CHARGE', COLORS[u.team]);
     } else {
       state.mines.push({ type: w.type, team: u.team, owner: u.id, x: u.x, y: u.y, arm: MINE_ARM, life: 30 });
       addText(u.x, u.y - u.r - 8, UPGRADES[w.type].short + ' DROPPED', COLORS[u.team]);
@@ -1699,10 +1737,146 @@
     return true;
   }
 
+  // ---- v10 weapon graphics ----
+  function drawTorpedo(p, ux, uy, t) {
+    const px = -uy, py = ux, col = COLORS[p.team];
+    // exhaust: flickering flame behind the body
+    const fl = 10 + 5 * Math.sin(t * 40 + p.x);
+    const g = ctx.createLinearGradient(p.x - ux * 7, p.y - uy * 7, p.x - ux * (7 + fl), p.y - uy * (7 + fl));
+    g.addColorStop(0, 'rgba(253, 230, 138, 0.95)'); g.addColorStop(1, 'rgba(251, 146, 60, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(p.x - ux * 6 + px * 3, p.y - uy * 6 + py * 3);
+    ctx.lineTo(p.x - ux * (7 + fl), p.y - uy * (7 + fl));
+    ctx.lineTo(p.x - ux * 6 - px * 3, p.y - uy * 6 - py * 3);
+    ctx.closePath(); ctx.fill();
+    // fins
+    ctx.fillStyle = col;
+    for (const sgn of [1, -1]) {
+      ctx.beginPath();
+      ctx.moveTo(p.x - ux * 3 + px * sgn * 3, p.y - uy * 3 + py * sgn * 3);
+      ctx.lineTo(p.x - ux * 8 + px * sgn * 7, p.y - uy * 8 + py * sgn * 7);
+      ctx.lineTo(p.x - ux * 7 + px * sgn * 3, p.y - uy * 7 + py * sgn * 3);
+      ctx.closePath(); ctx.fill();
+    }
+    // body: a capsule with a white nose
+    ctx.strokeStyle = col; ctx.lineCap = 'round'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(p.x - ux * 6, p.y - uy * 6); ctx.lineTo(p.x + ux * 4, p.y + uy * 4); ctx.stroke();
+    ctx.strokeStyle = '#F8FAFC'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(p.x + ux * 3, p.y + uy * 3); ctx.lineTo(p.x + ux * 5, p.y + uy * 5); ctx.stroke();
+    ctx.lineCap = 'butt';
+  }
+  function drawDepthCharge(m, t) {
+    const col = COLORS[m.team];
+    const frac = clamp(m.fuse / DEPTH_FUSE, 0, 1);
+    // blast radius preview, getting brighter as the fuse runs down
+    ctx.globalAlpha = 0.08 + 0.18 * (1 - frac);
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(m.x, m.y, DEPTH_AOE, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 0.35; ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.setLineDash([3, 5]);
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+    // barrel: a round drum with bands
+    ctx.fillStyle = '#1E293B'; ctx.strokeStyle = col; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(m.x, m.y, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(m.x - 7, m.y - 2.5); ctx.lineTo(m.x + 7, m.y - 2.5); ctx.moveTo(m.x - 7, m.y + 2.5); ctx.lineTo(m.x + 7, m.y + 2.5); ctx.stroke();
+    // fuse ring counting down, and a light that blinks faster near the end
+    ctx.strokeStyle = '#FDE68A'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(m.x, m.y, 11, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac); ctx.stroke();
+    const rate = 4 + 18 * (1 - frac);
+    ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * rate);
+    ctx.fillStyle = '#F87171';
+    ctx.beginPath(); ctx.arc(m.x, m.y, 2.2, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  function depthSpeed(pow) { return DEPTH_SPEED * (0.35 + 1.05 * pow); } // a full pull throws it farther than the default
+  // Where an aimed (or auto-aimed) torpedo or depth charge goes. Fired at round start, after the ship's launch.
+  function drawWeaponPreview(u, aim, alpha) {
+    const w = u.weapon; if (!w) return;
+    let svx = u.vx, svy = u.vy;
+    if (u.plan.launch) { const spd = launchSpeed(u, u.plan.launch.pow); svx = Math.cos(u.plan.launch.ang) * spd; svy = Math.sin(u.plan.launch.ang) * spd; }
+    let ang;
+    if (aim) ang = aim.ang;
+    else {
+      const ne = nearestEnemy(u); const tg = ne ? ne.unit : enemyGate(u.team);
+      ang = Math.atan2(tg.y - u.y, tg.x - u.x);
+    }
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = '#FDE68A'; ctx.lineWidth = 1.8; ctx.setLineDash([3, 4]);
+    if (w.type === 'depth') {
+      const spd = aim ? depthSpeed(aim.pow) : DEPTH_SPEED;
+      const b = { x: u.x + Math.cos(ang) * (u.r + 6), y: u.y + Math.sin(ang) * (u.r + 6), vx: Math.cos(ang) * spd + svx * 0.3, vy: Math.sin(ang) * spd + svy * 0.3, r: 6 };
+      const ws = wells();
+      ctx.beginPath(); ctx.moveTo(b.x, b.y);
+      for (let t = 0; t < DEPTH_FUSE; t += 1 / 60) {
+        applyGravity(b, 1 / 60, ws);
+        const k = Math.exp(-DEPTH_DRAG / 60); b.vx *= k; b.vy *= k;
+        b.x += b.vx / 60; b.y += b.vy / 60;
+        collideStatics(b, u.team, false);
+        ctx.lineTo(b.x, b.y);
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(253, 230, 138, 0.1)';
+      ctx.beginPath(); ctx.arc(b.x, b.y, DEPTH_AOE, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(253, 230, 138, 0.6)'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.fillStyle = '#FDE68A'; ctx.font = fnt(true, 8); ctx.textAlign = 'center';
+      ctx.fillText('BLAST', b.x, b.y + 3);
+    } else {
+      const L = 150;
+      const x0 = u.x + Math.cos(ang) * (u.r + 6), y0 = u.y + Math.sin(ang) * (u.r + 6);
+      const x1 = x0 + Math.cos(ang) * L, y1 = y0 + Math.sin(ang) * L;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#FDE68A';
+      ctx.beginPath(); ctx.moveTo(x1 + Math.cos(ang) * 8, y1 + Math.sin(ang) * 8);
+      ctx.lineTo(x1 + Math.cos(ang + 2.5) * 7, y1 + Math.sin(ang + 2.5) * 7); ctx.lineTo(x1 + Math.cos(ang - 2.5) * 7, y1 + Math.sin(ang - 2.5) * 7);
+      ctx.closePath(); ctx.fill();
+      ctx.font = fnt(true, 8); ctx.textAlign = 'center';
+      ctx.fillText('HOMES IN', x1, y1 - 10);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function burstDepth(m) {
+    addShake(8);
+    const owner = state.units.find(u => u.id === m.owner);
+    state.rings.push({ x: m.x, y: m.y, r: 0, maxR: DEPTH_AOE, life: 0.6, maxLife: 0.6, color: '#F8FAFC' });
+    state.rings.push({ x: m.x, y: m.y, r: 0, maxR: DEPTH_AOE * 0.6, life: 0.4, maxLife: 0.4, color: COLORS[m.team] });
+    spawnBurst(m.x, m.y, '#F8FAFC', 24, 130);
+    sfx('boom');
+    addText(m.x, m.y - 12, 'DEPTH CHARGE', '#F8FAFC');
+    for (const u of state.units) {
+      if (u.team === m.team || u.status === 'shattered') continue;
+      const d = dist(u.x, u.y, m.x, m.y);
+      if (d > DEPTH_AOE + u.r) continue;
+      const fall = 1 - 0.5 * clamp(d / DEPTH_AOE, 0, 1); // full power at the centre, half at the edge
+      applyHit(u, DEPTH_POWER * fall, m.team, owner);
+      const nx = (u.x - m.x) / (d || 1), ny = (u.y - m.y) / (d || 1);
+      u.tether = null; u.docked = false;
+      u.vx += nx * DEPTH_PUSH * fall; u.vy += ny * DEPTH_PUSH * fall;
+    }
+  }
+
   function stepMines(dt) {
     for (let i = state.mines.length - 1; i >= 0; i--) {
       const m = state.mines[i];
       m.arm -= dt; m.life -= dt;
+      if (m.type === 'depth') {
+        // Coasts with drag (and planet gravity), bounces off walls, anchors and deflectors.
+        applyGravity(m, dt, wells());
+        const k = Math.exp(-DEPTH_DRAG * dt);
+        m.vx *= k; m.vy *= k;
+        m.x += m.vx * dt; m.y += m.vy * dt;
+        m.r = 6;
+        collideStatics(m, m.team, false);
+        m.fuse -= dt;
+        const close = m.arm <= 0 && state.units.some(u => u.team !== m.team && u.status !== 'shattered' && dist(u.x, u.y, m.x, m.y) <= MINE_TRIGGER + u.r);
+        if (m.fuse > 0 && !close) continue;
+        state.mines.splice(i, 1);
+        burstDepth(m);
+        continue;
+      }
       if (m.life <= 0) { state.mines.splice(i, 1); continue; }
       if (m.arm > 0) continue;
       const near = state.units.some(u => u.team !== m.team && u.status !== 'shattered' && dist(u.x, u.y, m.x, m.y) <= MINE_TRIGGER + u.r);
@@ -1776,7 +1950,7 @@
     }
     if (!au.weapon) return;
     const ne = nearestEnemy(au);
-    const reach = au.weapon.type === 'torpedo' ? 420 : 220;
+    const reach = au.weapon.type === 'torpedo' ? 420 : au.weapon.type === 'depth' ? 320 : 220;
     if (ne && ne.d < reach && Math.random() < 0.7) au.plan.weapon = true;
   }
 
@@ -1947,25 +2121,31 @@
         if (u.fireCd <= 0) {
           const target = findTarget(u);
           if (target) {
-            u.fireCd = u.fireInterval;
-            const dx = target.x - u.x;
-            const dy = target.y - u.y;
-            const d = Math.hypot(dx, dy);
-            state.projectiles.push({
-              x: u.x + (dx / d) * (u.r + 3),
-              y: u.y + (dy / d) * (u.r + 3),
-              vx: (dx / d) * 340,
-              vy: (dy / d) * 340,
-              team: u.team,
-              owner: u.id,
-              power: u.power * mod.dmgOutMult,
-              life: 1.2
-            });
+            u.fireCd = u.fireInterval * GUNS[u.role].cdMul;
+            fireGun(u, target, mod);
           } else {
             u.fireCd = 0.15;
           }
         }
       }
+    }
+
+    // v11: flak screens shoot down enemy torpedoes, depth charges and mines
+    for (const u of state.units) {
+      if (!(u.flak > 0)) continue;
+      if (u.status !== 'nominal') { u.flak = 0; continue; }
+      u.flak -= dt; u.flakCd -= dt;
+      if (u.flakCd > 0) continue;
+      let best = null, bd = FLAK_R, list = null;
+      for (const pr of state.projectiles) if (pr.kind === 'torp' && pr.team !== u.team) { const d = dist(u.x, u.y, pr.x, pr.y); if (d < bd) { bd = d; best = pr; list = state.projectiles; } }
+      for (const m of state.mines) if (m.team !== u.team) { const d = dist(u.x, u.y, m.x, m.y); if (d < bd) { bd = d; best = m; list = state.mines; } }
+      if (!best) continue;
+      list.splice(list.indexOf(best), 1);
+      u.flakCd = FLAK_RATE;
+      spawnBurst(best.x, best.y, '#FDE68A', 10, 70);
+      state.rings.push({ x: best.x, y: best.y, r: 0, maxR: 18, life: 0.25, maxLife: 0.25, color: '#FDE68A' });
+      addText(best.x, best.y - 10, 'SHOT DOWN', '#FDE68A');
+      sfx('flak');
     }
 
     // Phase 2: tow tethers (rope constraint after collisions)
@@ -1997,6 +2177,14 @@
     state.projectiles = shuffled(state.projectiles);
     for (let i = state.projectiles.length - 1; i >= 0; i--) {
       const p = state.projectiles[i];
+      if (p.delay > 0) {
+        p.delay -= dt;
+        const o = state.units.find(x => x.id === p.owner);
+        if (!o || o.status !== 'nominal') { state.projectiles.splice(i, 1); continue; }
+        const sp0 = Math.hypot(p.vx, p.vy) || 1;
+        p.x = o.x + p.vx / sp0 * (o.r + 3); p.y = o.y + p.vy / sp0 * (o.r + 3);
+        if (p.delay > 0) continue;
+      }
       const px0 = p.x, py0 = p.y;
       applyGravity(p, dt, ws); // planets bend shots too
       if (p.kind === 'torp') {
@@ -2046,9 +2234,18 @@
       // Hit units (frozen hulls block shots as cover!)
       for (const u of state.units) {
         if (u.status === 'shattered' || u.team === p.team) continue;
-        if (dist(p.x, p.y, u.x, u.y) <= u.r + (p.kind === 'torp' ? 6 : 3)) {
-          applyHit(u, p.power, p.team, state.units.find(o => o.id === p.owner));
-          if (p.kind === 'torp') spawnBurst(p.x, p.y, COLORS.frozen, 14, 80);
+        if (dist(p.x, p.y, u.x, u.y) <= u.r + (p.kind === 'torp' ? 6 : p.kind === 'rail' ? 4 : 3)) {
+          const own = state.units.find(o => o.id === p.owner);
+          applyHit(u, p.power, p.team, own);
+          if (p.kind === 'torp') {
+            spawnBurst(p.x, p.y, COLORS.frozen, 18, 95);
+            state.rings.push({ x: p.x, y: p.y, r: 0, maxR: TORP_SPLASH, life: 0.35, maxLife: 0.35, color: COLORS.frozen });
+            for (const o of state.units) {
+              if (o === u || o.team === p.team || o.status === 'shattered') continue;
+              if (dist(p.x, p.y, o.x, o.y) <= TORP_SPLASH + o.r) applyHit(o, TORP_SPLASH_POWER, p.team, own);
+            }
+            sfx('boom'); addShake(5);
+          }
           hit = true;
           break;
         }
@@ -2088,6 +2285,23 @@
       pt.life -= dt;
       if (pt.life <= 0) state.particles.splice(i, 1);
     }
+  }
+
+  function fireGun(u, target, mod) {
+    const g = GUNS[u.role];
+    const base = Math.atan2(target.y - u.y, target.x - u.x);
+    for (let k = 0; k < g.shots; k++) {
+      const ang = base + (g.spread ? (k - (g.shots - 1) / 2) * g.spread : 0);
+      const c = Math.cos(ang), sn = Math.sin(ang);
+      state.projectiles.push({
+        kind: g.kind === 'rail' ? 'rail' : g.kind === 'spread' ? 'pellet' : undefined,
+        x: u.x + c * (u.r + 3), y: u.y + sn * (u.r + 3), vx: c * g.speed, vy: sn * g.speed,
+        team: u.team, owner: u.id, power: u.power * g.pow * mod.dmgOutMult,
+        life: g.reach / g.speed, delay: g.gap * k
+      });
+    }
+    sfx(g.kind);
+    if (g.kind === 'rail' && isHumanPilot(u)) addShake(1.5);
   }
 
   function findTarget(u) {
@@ -2182,7 +2396,7 @@
     const crEl = document.getElementById('cr-val');
     if (crEl.textContent !== String(cr)) crEl.textContent = String(cr);
     const pl = pilotOf(myTeam);
-    const afford = state.phase === 'plan' && (cr >= SHOP_ABILITY_COST && pl && pl.modules.length < 2 || cr >= STASIS_COST && state.relays.some(r => r.owner === myTeam && !(r.stasis > 0)));
+    const afford = state.phase === 'plan' && (cr >= SHOP_ABILITY_COST && pl && pl.modules.length < 2 || cr >= 15 && pl && !pl.weapon || cr >= STASIS_COST && state.relays.some(r => r.owner === myTeam && !(r.stasis > 0)));
     sb.classList.toggle('afford', !!afford);
     document.getElementById('flux-val').textContent = Math.floor(state.flux[vsAI ? TEAM_CYAN : state.planTeam]);
     for (const team of [TEAM_CYAN, TEAM_AMBER]) {
@@ -2265,6 +2479,7 @@
 
     const t = getTransform();
     ctx.save();
+    if (shake > 0.2) ctx.translate((Math.random() - 0.5) * 2 * shake, (Math.random() - 0.5) * 2 * shake);
     ctx.translate(t.cx, t.cy);
     ctx.scale(t.scale, t.scale);
     if (t.rot) ctx.rotate(Math.PI / 2);
@@ -2427,6 +2642,7 @@
       ctx.globalAlpha = 1;
     }
     for (const m of state.mines || []) {
+      if (m.type === 'depth') { drawDepthCharge(m, nowS); continue; }
       const blink = m.arm > 0 ? 0.4 : 0.6 + 0.4 * Math.sin(nowS * 6);
       ctx.globalAlpha = blink;
       ctx.strokeStyle = COLORS[m.team]; ctx.lineWidth = 1.5;
@@ -2531,21 +2747,33 @@
 
     drawMissionMarker();
 
-    // Projectiles
+    // Projectiles: bullets are thin fast streaks; torpedoes are finned bodies with a flickering exhaust
     for (const p of state.projectiles) {
-      ctx.fillStyle = COLORS[p.team];
-      if (p.kind === 'torp') {
-        const sp = Math.hypot(p.vx, p.vy) || 1;
-        ctx.strokeStyle = COLORS[p.team]; ctx.globalAlpha = 0.4; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx / sp * 16, p.y - p.vy / sp * 16); ctx.stroke();
-        ctx.globalAlpha = 1;
-        ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#F8FAFC'; ctx.lineWidth = 1; ctx.stroke();
+      const sp = Math.hypot(p.vx, p.vy) || 1;
+      const ux = p.vx / sp, uy = p.vy / sp;
+      if (p.delay > 0) continue;
+      if (p.kind === 'torp') { drawTorpedo(p, ux, uy, nowS); continue; }
+      if (p.kind === 'rail') {
+        ctx.strokeStyle = COLORS[p.team]; ctx.lineCap = 'round';
+        ctx.globalAlpha = 0.35; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - ux * 34, p.y - uy * 34); ctx.stroke();
+        ctx.globalAlpha = 1; ctx.strokeStyle = '#F8FAFC'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - ux * 26, p.y - uy * 26); ctx.stroke();
+        ctx.lineCap = 'butt';
         continue;
       }
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
-      ctx.fill();
+      if (p.kind === 'pellet') {
+        ctx.fillStyle = COLORS[p.team];
+        ctx.globalAlpha = 0.4; ctx.beginPath(); ctx.arc(p.x - ux * 4, p.y - uy * 4, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(p.x, p.y, 2.6, 0, Math.PI * 2); ctx.fill();
+        continue;
+      }
+      ctx.strokeStyle = COLORS[p.team]; ctx.lineCap = 'round';
+      ctx.globalAlpha = 0.45; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - ux * 14, p.y - uy * 14); ctx.stroke();
+      ctx.globalAlpha = 1; ctx.strokeStyle = '#F8FAFC'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - ux * 6, p.y - uy * 6); ctx.stroke();
+      ctx.lineCap = 'butt';
     }
 
     // Units
@@ -2615,6 +2843,10 @@
         ctx.globalAlpha = 1;
       }
 
+      if (u.flak > 0) {
+        ctx.strokeStyle = '#FDE68A'; ctx.globalAlpha = 0.25 + 0.15 * Math.sin(nowS * 10); ctx.lineWidth = 1.5; ctx.setLineDash([2, 6]);
+        ctx.beginPath(); ctx.arc(u.x, u.y, FLAK_R, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = shrouded ? 0.35 : 1;
+      }
       // Selection ring
       if (u.id === selectedUnitId) {
         ctx.strokeStyle = '#F8FAFC';
@@ -2668,7 +2900,11 @@
       ctx.beginPath(); ctx.moveTo(dragUnit.x, dragUnit.y); ctx.lineTo(hx, hy); ctx.stroke();
       ctx.beginPath(); ctx.arc(hx, hy, 6, 0, Math.PI * 2); ctx.fillStyle = '#F8FAFC'; ctx.fill();
       ctx.globalAlpha = 1;
-      if (aim) {
+      if (aim && dragWeapon) {
+        drawWeaponPreview(dragUnit, aim, 1);
+        ctx.fillStyle = '#FDE68A'; ctx.font = fnt(true, 10); ctx.textAlign = 'center';
+        ctx.fillText(UPGRADES[dragUnit.weapon.type].short + (dragUnit.weapon.type === 'depth' ? ` · POWER ${Math.round(aim.pow * 100)}%` : ''), hx, hy + 18);
+      } else if (aim) {
         drawPlanPreview(dragUnit, aim, 1);
         ctx.fillStyle = '#F8FAFC';
         ctx.font = fnt(true, 10);
@@ -2678,6 +2914,10 @@
       }
     }
     drawChip();
+    if (state.phase === 'plan' && !replay.active) {
+      const pu = pilotOf(state.planTeam);
+      if (pu && canOrder(pu) && pu.plan.weapon && aimable(pu) && !(dragUnit && dragWeapon)) drawWeaponPreview(pu, pu.plan.weaponAim, 0.85);
+    }
 
     // Particles
     for (const pt of state.particles) {
@@ -2922,7 +3162,7 @@
     return !!u && state.phase === 'plan' && !state.winner && !replay.active && u.status === 'nominal'
       && u.team === state.planTeam && isPilot(u) && humanTeam(u.team);
   }
-  function clonePlan(p) { return { launch: p.launch ? Object.assign({}, p.launch) : null, grapple: p.grapple, tetherDur: p.tetherDur, mods: p.mods.slice(), weapon: p.weapon }; }
+  function clonePlan(p) { return { launch: p.launch ? Object.assign({}, p.launch) : null, grapple: p.grapple, tetherDur: p.tetherDur, mods: p.mods.slice(), weapon: p.weapon, weaponAim: p.weaponAim ? Object.assign({}, p.weaponAim) : null }; }
   function pushHistory(u) {
     state.history.push({ id: u.id, plan: clonePlan(u.plan), pts: u.upgradePts, weapon: u.weapon ? Object.assign({}, u.weapon) : null });
     if (state.history.length > 200) state.history.shift();
@@ -2986,7 +3226,7 @@
     const h = state.history.pop();
     if (!h) return false;
     const u = state.units.find(x => x.id === h.id);
-    if (u) { u.plan = h.plan; u.upgradePts = h.pts; u.weapon = h.weapon; }
+    if (u) { u.plan = h.plan; u.upgradePts = h.pts; u.weapon = h.weapon; weaponAimMode = false; }
     updateRoundBar();
     return true;
   }
@@ -3028,6 +3268,17 @@
     dockKey = '';
     return true;
   }
+  function buyWeapon(u, type) {
+    const price = WEAPON_COST[type];
+    if (!u || u.status === 'shattered' || state.credits[u.team] < price) return false;
+    if (humanTeam(u.team) && !canShop(u.team)) return false;
+    state.credits[u.team] -= price;
+    if (u.weapon && u.weapon.type === type) u.weapon.charges += UPGRADES[type].charges;
+    else { u.weapon = { type, charges: UPGRADES[type].charges }; if (u.plan) { u.plan.weapon = false; u.plan.weaponAim = null; } }
+    addText(u.x, u.y - u.r - 22, '+' + UPGRADES[type].short, COLORS.green);
+    sfx('capture');
+    return true;
+  }
   function buyStasis(team, relayId) {
     const n = state.relays.find(r => r.id === relayId);
     if (!n || n.owner !== team || n.stasis > 0 || state.credits[team] < STASIS_COST) return false;
@@ -3041,10 +3292,18 @@
   // Computer side: learn a second ability when it can afford one, and freeze a held relay that is under attack.
   function aiShop(team) {
     if (!creditsOn() || humanTeam(team)) return;
+    state.shopRound = state.shopRound || {};
+    if (state.shopRound[team] === state.round) return; // shop once per round, however often the side re-plans
+    state.shopRound[team] = state.round;
     for (const n of state.relays) {
       if (n.owner !== team || n.stasis > 0 || state.credits[team] < STASIS_COST) continue;
       const threat = state.units.some(o => o.team !== team && o.status === 'nominal' && dist(o.x, o.y, n.x, n.y) < n.r * 1.3);
       if (threat) buyStasis(team, n.id);
+    }
+    for (const u of state.units) {
+      if (u.team !== team || u.status !== 'nominal' || u.weapon || Math.random() < 0.5) continue;
+      const opts = Object.keys(WEAPON_COST).filter(k => state.credits[team] >= WEAPON_COST[k] + 10);
+      if (opts.length) buyWeapon(u, opts[Math.floor(Math.random() * opts.length)]);
     }
     for (const u of state.units) {
       if (u.team !== team || u.status !== 'nominal' || u.modules.length >= 2 || state.credits[team] < SHOP_ABILITY_COST + 10) continue;
@@ -3079,6 +3338,13 @@
     for (const [k, ui] of Object.entries(ABILITY_UI)) {
       if (u && u.modules.includes(k)) continue;
       item(ui.name, SHOP_ABILITY_COST, ui.desc + (full ? ' (Your ship already has two abilities.)' : ''), u && canShop(team) && !full, () => buyAbility(u, k));
+    }
+    const hw = document.createElement('div'); hw.className = 'shop-h'; hw.textContent = 'WEAPONS FOR YOUR SHIP (2 SHOTS EACH)';
+    box.appendChild(hw);
+    for (const [k, price] of Object.entries(WEAPON_COST)) {
+      const up = UPGRADES[k];
+      const swap = u && u.weapon && u.weapon.type !== k ? ` Replaces your ${UPGRADES[u.weapon.type].short}.` : u && u.weapon ? ' Adds 2 more shots.' : '';
+      item(up.name.toUpperCase(), price, up.desc + swap, u && canShop(team), () => buyWeapon(u, k));
     }
     const h2 = document.createElement('div'); h2.className = 'shop-h'; h2.textContent = 'STASIS FOR A RELAY YOU HOLD';
     box.appendChild(h2);
@@ -3158,7 +3424,8 @@
     const pick = u && !simpleRules() && u.upgradePts > 0;
     const hasW = u && u.weapon && u.weapon.charges > 0;
     if (pick) setDbtn(dockEls.fire, '★', 'PICK WEAPON', `×${u.upgradePts}`, !ok, true, false, 'Choose the weapon this upgrade gives you');
-    else if (hasW) setDbtn(dockEls.fire, '✦', UPGRADES[u.weapon.type].short, u.plan.weapon ? 'ON ✓' : `×${u.weapon.charges}`, !ok, u.plan.weapon, false, UPGRADES[u.weapon.type].desc + ' [W]');
+    else if (hasW) setDbtn(dockEls.fire, '✦', UPGRADES[u.weapon.type].short,
+      u.plan.weapon ? (weaponAimMode ? 'PULL TO AIM' : u.plan.weaponAim ? 'AIMED ✓' : 'ON ✓') : `×${u.weapon.charges}`, !ok, u.plan.weapon, false, UPGRADES[u.weapon.type].desc + ' [W]');
     else setDbtn(dockEls.fire, '', '', '', true, false, true);
     setDbtn(dockEls.undo, '↶', 'UNDO', null, !planning || !state.history.length, false, running);
     setDbtn(dockEls.pause, null, paused ? 'RESUME' : 'PAUSE', null, !!state.winner, paused, !running);
@@ -3230,6 +3497,7 @@
   // power by pull length. Tap the ring on the anchor ahead to cycle Swing / Dock. Tap anything else for info.
   let aimOrigin = null;      // world point the pull is measured from
   let freeAim = null;        // { sx, sy, e } when the pull started on empty space (a short tap is then a tap)
+  let dragWeapon = false;    // this pull aims the pilot's torpedo or depth charge
   function tapInfo(w, e, minHit) {
     for (const u of state.units) {
       if (u.status === 'shattered') continue;
@@ -3261,6 +3529,12 @@
     hideTip();
     const pilot = pilotOf(state.planTeam);
     const ctl = pilot && canOrder(pilot);
+    // 0. aiming a torpedo or depth charge: pull back anywhere
+    if (ctl && weaponAimMode && pilot.plan.weapon) {
+      dragUnit = pilot; dragWeapon = true; aimOrigin = w; dragWorldPos = w; freeAim = null;
+      canvas.setPointerCapture(e.pointerId);
+      return;
+    }
     // 1. the Swing / Dock ring ahead of your ship
     if (ctl && pilotChip && dist(w.x, w.y, pilotChip.a.x, pilotChip.a.y) <= pilotChip.a.r + 30 / sc + 8) {
       cycleGrapple(pilot);
@@ -3302,11 +3576,14 @@
     shiftHeld = e.shiftKey;
     const aim = dragAim();
     const moved = freeAim ? Math.hypot(e.clientX - freeAim.sx, e.clientY - freeAim.sy) : 99;
-    if (aim && moved > 10) setLaunch(dragUnit, aim);
+    if (dragWeapon) {
+      if (aim && canOrder(dragUnit)) { pushHistory(dragUnit); dragUnit.plan.weaponAim = { ang: aim.ang, pow: aim.pow }; weaponAimMode = false; coachDone('wpnaim'); changed(); }
+      dragWeapon = false;
+    } else if (aim && moved > 10) setLaunch(dragUnit, aim);
     else if (freeAim) tapInfo(freeAim.w, e, freeAim.minHit);
     dragUnit = null; dragWorldPos = null; aimOrigin = null; freeAim = null;
   });
-  canvas.addEventListener('pointercancel', () => { dragUnit = null; dragWorldPos = null; aimOrigin = null; freeAim = null; });
+  canvas.addEventListener('pointercancel', () => { dragUnit = null; dragWorldPos = null; aimOrigin = null; freeAim = null; dragWeapon = false; });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
 
   // Swing / Dock order at the next planet or station the path reaches.
@@ -3549,12 +3826,22 @@
     hit: [[220, 0.05, 'square', 0.035]],
     freeze: [[1200, 0.15, 'sine', 0.07], [1600, 0.2, 'sine', 0.05, 0.05]],
     shatter: [[140, 0.3, 'sawtooth', 0.08]],
-    capture: [[523, 0.08, 'triangle', 0.06], [784, 0.14, 'triangle', 0.06, 0.08]]
+    capture: [[523, 0.08, 'triangle', 0.06], [784, 0.14, 'triangle', 0.06, 0.08]],
+    burst: [[900, 0.025, 'square', 0.012], [900, 0.025, 'square', 0.012, 0.07], [900, 0.025, 'square', 0.012, 0.14]],
+    spread: [[340, 0.06, 'sawtooth', 0.02]],
+    rail: [[1500, 0.1, 'sawtooth', 0.025], [260, 0.18, 'sine', 0.04]],
+    torpLaunch: [[160, 0.3, 'sawtooth', 0.04], [240, 0.2, 'triangle', 0.03, 0.05]],
+    depthLaunch: [[110, 0.1, 'square', 0.06], [90, 0.12, 'square', 0.04, 0.08]],
+    boom: [[70, 0.45, 'sawtooth', 0.09], [45, 0.6, 'sine', 0.12, 0.04]],
+    flak: [[2100, 0.035, 'square', 0.02], [1500, 0.03, 'square', 0.015, 0.03]]
   };
+  const SFX_GAP = { hit: 0.08, burst: 0.12, spread: 0.08, rail: 0.06, flak: 0.05 };
+  const lastSfx = {};
   function sfx(name) {
     if (!settings.sound || !actx) return;
     const now = actx.currentTime;
-    if (name === 'hit') { if (now - lastHitSfx < 0.08) return; lastHitSfx = now; }
+    if (SFX_GAP[name]) { if (now - (lastSfx[name] || -1) < SFX_GAP[name]) return; lastSfx[name] = now; }
+    if (replay.active) return;
     if (actx.state === 'suspended') actx.resume();
     for (const [f, d, type, vol, delay] of SFX[name] || []) {
       const o = actx.createOscillator(), g = actx.createGain();
@@ -3616,6 +3903,8 @@
         return { k: 'aim', text: 'Pull back from your ship and let go to aim. A longer pull goes faster.', at: p };
       if (pilotChip && !p.plan.grapple && (m ? m.k === 1 : !c.chip))
         return { k: 'chip', text: 'Tap the ring to SWING around it. Tap again for DOCK.', at: pilotChip.a };
+      if (weaponAimMode && p.plan.weapon && !c.wpnaim)
+        return { k: 'wpnaim', text: `Pull back anywhere to aim your ${UPGRADES[p.weapon.type].name}. If you don't, it goes for the nearest enemy.`, at: p };
       if (p.weapon && p.weapon.charges > 0 && !p.plan.weapon && !c.fire)
         return { k: 'fire', text: `You earned a ${UPGRADES[p.weapon.type].name}. Tap ${UPGRADES[p.weapon.type].short} to use it this round.`, el: 'd-fire' };
       const ab = p.modules[0];
@@ -3763,6 +4052,8 @@
 
   // ================= Phase 4: slow motion near hits and planets =================
   let slowMul = 1;
+  let shake = 0;
+  function addShake(a) { if (settings.shake && !replay.active) shake = Math.max(shake, a); }
   function dangerNow() {
     for (const p of state.projectiles) {
       for (const u of state.units) {
@@ -3839,6 +4130,7 @@
     if (!lastTs) lastTs = ts;
     const realDt = Math.min(0.05, (ts - lastTs) / 1000);
     lastTs = ts;
+    shake *= Math.exp(-realDt * 9);
     // Game speed (and optional slow motion) scales simulated time only; planning effects animate at real speed.
     let slowOn = false;
     if (state.phase === 'run' && settings.slowmo && !paused && !state.winner) {
@@ -3868,7 +4160,7 @@
     requestAnimationFrame(loop);
   }
 
-  window.__nv = { buyAbility, buyStasis, openShop, creditIncome, get state() { return state; }, get gameSpeed() { return gameSpeed; }, startGrapple, useModule, launchUnit, update, predictPath, selectUnit,
+  window.__nv = { buyWeapon, get weaponAimMode() { return weaponAimMode; }, buyAbility, buyStasis, openShop, creditIncome, get state() { return state; }, get gameSpeed() { return gameSpeed; }, startGrapple, useModule, launchUnit, update, predictPath, selectUnit,
     startRound, pressReady, confirmPick, pickHull, cycleGrapple, startMission, predictPlan, get pilotChip() { return pilotChip; }, coachUpdate, worldToScreen, chooseUpgrade, orderWeapon, fireWeapon, completeTask, orderGrapple, orderModule, setSpeed, render, setLaunch, nudgeLaunch, undoOrder, openReplay, closeReplay,
     stepReplay, replay, settings, MAPS, setMap: m => { currentMap = m; }, setSimAllAI: v => { simAllAI = v; }, get activeMap() { return activeMap; }, aiPlanTeam, applySettings, startGame, pilotOf, canOrder, dangerNow };
 
